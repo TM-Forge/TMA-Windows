@@ -122,7 +122,6 @@ executable("tma") {
     "//sandbox",
   ]
   data_deps = [
-    "//components/crash/core/app:chrome_crashpad_handler",
     "//content/shell:pak",
     "//tools/v8_context_snapshot",
   ]
