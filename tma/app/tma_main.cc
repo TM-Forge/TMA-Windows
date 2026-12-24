@@ -239,7 +239,13 @@ int RunTma(int argc, const char** argv, HINSTANCE instance) {
 
   if (!LaunchedByChromium(tail) && url.empty()) {
     const std::string embedded = tma::StartEmbeddedGameServer();
-    if (!embedded.empty()) tma::SetRequestedUrl(embedded);
+    if (embedded.empty()) {
+      std::fprintf(stderr,
+                   "error: TMA requires a URL: pass --open-url URL or a URL "
+                   "argument.\n");
+      return 2;
+    }
+    tma::SetRequestedUrl(embedded);
   }
 
   base::win::PinUser32();

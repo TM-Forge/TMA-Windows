@@ -70,7 +70,7 @@ build ทั้งหมดทำบน GitHub Actions เท่านั้น 
 | `min_width` | `320` | ความกว้างขั้นต่ำของเนื้อหา (px) |
 | `min_height` | `200` | ความสูงขั้นต่ำของเนื้อหา (px) |
 
-URL เริ่มต้นไม่ได้อยู่ใน `tma.conf` — ต้องส่งตอนรันด้วย `--open-url URL` หรือ URL argument
+URL ไม่ได้อยู่ใน `tma.conf` — ต้องส่งตอนรันด้วย `--open-url URL` หรือ URL argument ถ้าไม่ส่ง URL จะไม่เปิดหน้าต่างและจบด้วย error
 
 ## repo ที่เกี่ยวข้อง
 

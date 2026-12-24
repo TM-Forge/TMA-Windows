@@ -39,8 +39,8 @@ class TmaBrowserMainParts : public content::ShellBrowserMainParts {
   CreateShellPlatformDelegate() override;
 
  private:
-  // The window target supplied at runtime (--open-url URL / bare URL). With no
-  // usable URL the window shows an inline data: page explaining how to pass one.
+  // The window target supplied at runtime (--open-url URL / bare URL). A launch
+  // without a URL is refused in main(); a GURL-invalid URL opens an inline page.
   GURL GetStartupURL() const;
 
   // Runs on the UI thread when a second launch sends "raise" over the

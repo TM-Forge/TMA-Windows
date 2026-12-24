@@ -24,17 +24,16 @@ namespace tma {
 
 namespace {
 
-// Percent-encoded page, shown when no usable URL was supplied at runtime.
-// TMA has no compiled-in startup URL: the window target is always passed with
-// --open-url URL (or a bare URL argument).
-constexpr char kMissingUrlPage[] =
+// Percent-encoded page, shown only if main() allowed a URL through that GURL
+// still rejects. A launch with no URL is refused before Chromium starts.
+constexpr char kInvalidUrlPage[] =
     "data:text/html;charset=utf-8,"
     "%3C!doctype%20html%3E%3Cmeta%20charset%3Dutf-8%3E"
     "%3Ctitle%3E" TMA_APP_NAME "%3C%2Ftitle%3E"
     "%3Cbody%20style%3D%22font%3A16px%20system-ui%2Csans-serif%3B"
     "margin%3A4rem%3Bcolor%3A%23444%22%3E"
     "%3Ch1%3E" TMA_APP_NAME "%3C%2Fh1%3E"
-    "%3Cp%3ENo%20usable%20URL%20was%20supplied%20at%20runtime.%3C%2Fp%3E"
+    "%3Cp%3EThe%20URL%20supplied%20at%20runtime%20is%20not%20usable.%3C%2Fp%3E"
     "%3Cp%3EStart%20TMA%20with%20%3Ccode%3E--open-url%20URL%3C%2Fcode%3E%20"
     "or%20a%20URL%20argument.%3C%2Fp%3E"
     "%3C%2Fbody%3E";
@@ -114,19 +113,14 @@ void TmaBrowserMainParts::RaiseWindow() {
 }
 
 GURL TmaBrowserMainParts::GetStartupURL() const {
-  // TMA has no compiled-in startup URL. Every launch supplies the target at
-  // runtime with --open-url URL (or a bare URL); that is how the single shared
-  // TMA binary opens an app.
-  if (RequestedUrl().empty()) {
-    LOG(WARNING) << "no URL supplied; start TMA with --open-url URL";
-    return GURL(kMissingUrlPage);
-  }
+  // TMA has no compiled-in startup URL. main() refuses a launch with no URL;
+  // this validates the runtime URL that was supplied.
   const GURL requested(RequestedUrl());
   if (requested.is_valid() && requested.has_scheme()) {
     return requested;
   }
   LOG(WARNING) << "requested TMA URL is not usable: " << RequestedUrl();
-  return GURL(kMissingUrlPage);
+  return GURL(kInvalidUrlPage);
 }
 
 std::unique_ptr<content::ShellPlatformDelegate>
