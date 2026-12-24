@@ -38,7 +38,7 @@ build ทั้งหมดทำบน GitHub Actions เท่านั้น 
 
 - repository: `https://github.com/TM-Forge/TMA-Windows`
 - workflow: `.github/workflows/build-release.yml`
-- trigger: `workflow_dispatch` หรือ push tag `v*`
+- trigger: `workflow_dispatch` (สั่ง build เองผ่าน GitHub Actions)
 - asset ที่ได้: `tma-windows-<version>.zip` พร้อม `.sha256`
 
 ขั้นตอนใน workflow:
