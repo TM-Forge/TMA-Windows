@@ -1,4 +1,4 @@
-# Run a staged TMA-Windows build: .\scripts\run_tma.ps1 [--open-url URL]
+# Run a staged TMA-Windows build: .\scripts\run_tma.ps1 --app-id ID --size WxH --open-url URL
 param([Parameter(ValueFromRemainingArguments = $true)] [string[]]$Args)
 $ErrorActionPreference = 'Stop'
 $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path

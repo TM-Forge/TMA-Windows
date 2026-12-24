@@ -81,7 +81,7 @@ bool TmaView::AcceleratorPressed(const ui::Accelerator& accelerator) {
 }
 
 gfx::Size TmaView::GetMinimumSize() const {
-  // min_width / min_height from tma.conf, baked in by //tma/BUILD.gn. This is
+  // The runtime --size WxH / --app-id values are validated in main(). This is
   // the client (web content) area: TmaFrameView::GetMinimumSize() adds the
   // strip TMA draws along the top on top of it before the window sees it.
   return gfx::Size(RuntimeWindowWidth(), RuntimeWindowHeight());

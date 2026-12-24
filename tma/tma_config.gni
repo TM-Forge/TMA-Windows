@@ -1,44 +1,22 @@
 # Owner: Time And Time Studio
 # Date: 2026-10-09 08:50 +0700
 
-# Application identity and window floor for TMA.
+# Application version for TMA.
 #
-# The values themselves live in //tma.conf, which scripts/scripts/setup_chromium.ps1
-# reads and appends to GN_ARGS -- so these declare_args() defaults are only a
-# fallback for a bare `gn gen` run without setup. Keep them equal to what
-# tma.conf ships; setup overwrites them on every run, so a mismatch can only
-# survive if someone edits one file and not the other.
-#
-# Everything here is compile-time on purpose. The output binary is named
-# <tma_app_name>, and a process cannot rename its own file by reading a
-# config, so the name has to be decided before the link. The window floor
-# follows the same reasoning: how small the window may get is a property of
-# the binary. The startup URL is not a build-time value -- it is supplied at
-# runtime with --open-url URL (or a bare URL argument).
+# The only compile-time identity values left are the shell version, reported by
+# --version, and the embedded Chromium version. The binary name is locked to
+# "tma". The app id, startup URL and window size are supplied at runtime with
+# --app-id ID, --open-url URL and --size WxH.
 #
 # See //tma/BUILD.gn for where each one lands.
 
 declare_args() {
-  # Output binary name. No path separators.
-  tma_app_name = "tma"
-
-  # Process/activation identity used for the Windows named mutex and pipe.
-  tma_app_id = "tma"
-
   # TMA's own release number, reported by --version next to the Chromium it
   # embeds. Keep it equal to `version` in tma.conf; setup overwrites it.
   tma_version = "1.0.0"
 
-  # Smallest the window may be, in pixels -- the client (web content) area.
-  # The strip TMA draws along the top adds to the height on top of this.
-  tma_min_width = 320
-  tma_min_height = 200
-
   # The Chromium this binary embeds, reported by --version and
-  # --version-browser. TMA has no version number of its own: it is a shell
-  # with no code of consequence outside //tma, so what identifies a build is
-  # the Chromium underneath it. scripts/setup_chromium.ps1 overwrites this with the tag
-  # it actually pinned the checkout to; the default mirrors //CHROMIUM_VERSION
-  # for a bare `gn gen`.
+  # --version-browser. setup overwrites this with the tag it actually pinned
+  # the checkout to; the default mirrors //CHROMIUM_VERSION for a bare `gn gen`.
   tma_chromium_version = "155.0.8059.39"
 }

@@ -4,7 +4,7 @@ $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $projectRoot = Split-Path -Parent $scriptDir
 . (Join-Path $scriptDir 'tma_conf.ps1')
 $conf = Get-TmaConf (Join-Path $projectRoot 'tma.conf')
-$appName = if ($conf.ContainsKey('app_name')) { $conf['app_name'] } else { 'tma' }
+$appName = 'tma'
 $version = (Get-Content -Raw (Join-Path $projectRoot 'APP_VERSION')).Trim()
 $chromiumSrc = if ($env:CHROMIUM_SRC) { $env:CHROMIUM_SRC } else { Join-Path $HOME 'chromium\src' }
 $tmaOut = if ($env:TMA_OUT) { $env:TMA_OUT } else { Join-Path $chromiumSrc 'out\Default' }

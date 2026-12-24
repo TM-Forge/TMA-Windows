@@ -6,11 +6,7 @@ $projectRoot = Split-Path -Parent $scriptDir
 . (Join-Path $scriptDir 'tma_conf.ps1')
 
 $conf = Get-TmaConf (Join-Path $projectRoot 'tma.conf')
-$appName = if ($conf.ContainsKey('app_name')) { $conf['app_name'] } else { 'tma' }
-$appId = if ($conf.ContainsKey('app_id')) { $conf['app_id'] } else { $appName }
 $version = if ($conf.ContainsKey('version')) { $conf['version'] } else { '1.0.0' }
-$minWidth = if ($conf.ContainsKey('min_width')) { [int]$conf['min_width'] } else { 320 }
-$minHeight = if ($conf.ContainsKey('min_height')) { [int]$conf['min_height'] } else { 200 }
 $chromiumTag = (Get-Content -Raw (Join-Path $projectRoot 'CHROMIUM_VERSION')).Trim()
 
 $chromiumSrc = if ($env:CHROMIUM_SRC) { $env:CHROMIUM_SRC } else { Join-Path $HOME 'chromium\src' }
@@ -132,11 +128,7 @@ ffmpeg_branding = "Chrome"
 media_use_ffmpeg = true
 enable_remoting = false
 enable_reporting = false
-tma_app_name = "$appName"
-tma_app_id = "$appId"
 tma_version = "$version"
-tma_min_width = $minWidth
-tma_min_height = $minHeight
 tma_chromium_version = "$chromiumTag"
 "@
 New-Item -ItemType Directory -Force -Path $tmaOut | Out-Null

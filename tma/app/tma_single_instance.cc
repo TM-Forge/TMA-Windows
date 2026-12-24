@@ -71,15 +71,7 @@ void SetRuntimeAppId(std::string app_id) {
 }
 
 const std::string& RuntimeAppId() {
-#ifndef TMA_APP_ID
-#define TMA_APP_ID "tma"
-#endif
-  std::string& value = *RuntimeAppIdStorage();
-  if (value.empty()) {
-    static std::string* fallback = new std::string(TMA_APP_ID);
-    return *fallback;
-  }
-  return value;
+  return *RuntimeAppIdStorage();
 }
 
 void SetRuntimeWindowSize(int width, int height) {
@@ -88,17 +80,11 @@ void SetRuntimeWindowSize(int width, int height) {
 }
 
 int RuntimeWindowWidth() {
-#ifndef TMA_MIN_WIDTH
-#define TMA_MIN_WIDTH 320
-#endif
-  return g_runtime_width > 0 ? g_runtime_width : TMA_MIN_WIDTH;
+  return g_runtime_width;
 }
 
 int RuntimeWindowHeight() {
-#ifndef TMA_MIN_HEIGHT
-#define TMA_MIN_HEIGHT 200
-#endif
-  return g_runtime_height > 0 ? g_runtime_height : TMA_MIN_HEIGHT;
+  return g_runtime_height;
 }
 
 int AcquireSingleInstance() {

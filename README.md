@@ -9,8 +9,8 @@ TMA-Windows เป็นโปรเจกต์แยกสำหรับ Wind
 ## ฟีเจอร์
 
 - Windows เท่านั้น (`is_win`) ใช้ Chromium `content_shell` + Views
-- เปิด URL ได้ด้วย `tma.exe URL`, `--open-url URL`, `--open-url=URL`
-- กำหนด identity ได้ด้วย `--app-id ID` และขนาดขั้นต่ำด้วย `--size WxH`
+- ต้องส่ง argument ด้วย `--` เท่านั้น: `--app-id ID`, `--size WxH`, `--open-url URL`
+- กำหนด identity ด้วย `--app-id ID` และขนาดหน้าต่างด้วย `--size WxH` (ต้องระบุ)
 - ปลุกหน้าต่างที่เปิดอยู่ด้วย `--activate` ผ่าน named pipe `\\.\pipe\TMOS-TMA-<app-id>-activate`
 - ล็อก single instance ด้วย Windows named mutex
 - โลโก้/สี/ปุ่ม caption และ fullscreen (F11) แบบเดียวกับ TMA
@@ -26,8 +26,8 @@ TMA-Windows เป็นโปรเจกต์แยกสำหรับ Wind
 ## วิธีรัน
 
 ```powershell
-.\tma.exe --open-url https://example.com
-.\scripts\run_tma.ps1 --open-url https://example.com
+.\tma.exe --app-id tma --size 1280x720 --open-url https://example.com
+.\scripts\run_tma.ps1 --app-id tma --size 1280x720 --open-url https://example.com
 .\scripts\run_tma.ps1 --app-id TMG --size 1280x720 --open-url http://127.0.0.1:8652/
 .\scripts\run_tma.ps1 --activate
 ```
@@ -60,17 +60,13 @@ build ทั้งหมดทำบน GitHub Actions เท่านั้น 
 
 ## การตั้งค่า
 
-`tma.conf` ใช้กำหนดค่า identity ของแอป:
+`tma.conf` ใช้กำหนดเฉพาะ `version` ของ shell โดยชื่อ executable ถูกล็อกเป็น `tma.exe`
 
 | คีย์ | ค่าเริ่มต้น | คำอธิบาย |
 |---|---|---|
-| `app_name` | `tma` | ชื่อไฟล์ executable (`tma.exe`) |
-| `app_id` | `tma` | identity สำหรับ mutex/pipe ของ Windows |
 | `version` | `1.0.0` | เวอร์ชันของ TMA-Windows |
-| `min_width` | `320` | ความกว้างขั้นต่ำของเนื้อหา (px) |
-| `min_height` | `200` | ความสูงขั้นต่ำของเนื้อหา (px) |
 
-URL ไม่ได้อยู่ใน `tma.conf` — ต้องส่งตอนรันด้วย `--open-url URL` หรือ URL argument ถ้าไม่ส่ง URL จะไม่เปิดหน้าต่างและจบด้วย error
+`--app-id`, `--size` และ `--open-url` ต้องส่งตอนรันด้วย `--` ครบทั้งสามค่า ถ้าไม่ส่งจะไม่เปิดหน้าต่างและจบด้วย error
 
 ## repo ที่เกี่ยวข้อง
 

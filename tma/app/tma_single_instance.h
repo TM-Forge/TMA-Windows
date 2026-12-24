@@ -21,8 +21,8 @@ namespace tma {
 // and -1 when the lock cannot be checked.
 int AcquireSingleInstance();
 
-// Shared TMA runtime overrides. The Windows binary is built once with tma.conf
-// defaults, then each launch may pass --app-id / --size / --open-url.
+// Shared TMA runtime values. The Windows binary has no compiled-in app id or
+// window size; every launch must pass --app-id / --size / --open-url.
 void SetRequestedUrl(std::string url);
 const std::string& RequestedUrl();
 void SetRuntimeAppId(std::string app_id);

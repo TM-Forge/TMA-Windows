@@ -71,10 +71,9 @@ int TmaBrowserMainParts::PreMainMessageLoopRun() {
 }
 
 void TmaBrowserMainParts::InitializeMessageLoopContext() {
-  // The window opens at min_width x min_height from tma.conf -- which is also
-  // the floor, so there is no size between what opens and what may be asked
-  // for -- and nothing can change it: the --window-size switch is deliberately
-  // gone.
+  // The window opens at the runtime --size WxH, which is also the floor.
+  // main() refuses a launch that did not supply --app-id, --open-url and
+  // --size.
   shell_ = content::Shell::CreateNewWindow(
       browser_context(), GetStartupURL(), /*site_instance=*/nullptr,
       gfx::Size(RuntimeWindowWidth(), RuntimeWindowHeight()));
