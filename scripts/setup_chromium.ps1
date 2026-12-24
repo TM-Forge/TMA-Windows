@@ -51,6 +51,28 @@ cmd /c "gclient.bat sync --no-history --jobs=4"
 if ($LASTEXITCODE -ne 0) { throw 'gclient sync failed' }
 Pop-Location
 
+# Chromium pins a specific Windows SDK version. On windows-latest the local
+# Visual Studio/SDK may be a different installed version, so align the two
+# Chromium toolchain scripts with the SDK actually present.
+$sdkIncludeRoot = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits\10\Include'
+$installedSdk = Get-ChildItem -Directory -LiteralPath $sdkIncludeRoot -ErrorAction SilentlyContinue |
+  Where-Object { $_.Name -match '^10\.0\.[0-9]+\.0$' -and (Test-Path (Join-Path $_.FullName 'um\windows.h')) } |
+  Sort-Object { [version]$_.Name } -Descending | Select-Object -First 1
+if ($installedSdk) {
+  $sdkVersion = $installedSdk.Name
+  foreach ($relative in @('build\vs_toolchain.py', 'build\toolchain\win\setup_toolchain.py')) {
+    $toolchainFile = Join-Path $chromiumSrc $relative
+    if (Test-Path $toolchainFile) {
+      $toolchainText = Get-Content -Raw $toolchainFile
+      $updatedText = [regex]::Replace($toolchainText, "SDK_VERSION = '[0-9.]+'", "SDK_VERSION = '$sdkVersion'")
+      if ($updatedText -ne $toolchainText) {
+        Set-Content -LiteralPath $toolchainFile -Value $updatedText -NoNewline
+      }
+    }
+  }
+  Write-Host "Using installed Windows SDK: $sdkVersion"
+}
+
 # Graft the Windows-only TMA source tree.
 $tmaDest = Join-Path $chromiumSrc 'tma'
 if (Test-Path $tmaDest) { Remove-Item -Recurse -Force $tmaDest }
