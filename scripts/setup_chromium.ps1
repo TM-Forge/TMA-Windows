@@ -124,6 +124,7 @@ blink_symbol_level = 0
 # Avoid ThinLTO/official build overhead so the Windows build fits CI limits.
 is_official_build = false
 use_thin_lto = false
+optimize_for_size = false
 chrome_pgo_phase = 0
 target_os = "win"
 target_cpu = "x64"
