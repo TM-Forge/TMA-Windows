@@ -1,0 +1,269 @@
+// Owner: Time And Time Studio
+// Date: 2026-10-09 08:50 +0700
+
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#include <shellapi.h>
+
+#include <cstdio>
+#include <span>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
+
+#include "base/base_switches.h"
+#include "base/command_line.h"
+#include "base/win/dark_mode_support.h"
+#include "base/win/win_util.h"
+#include "content/public/app/content_main.h"
+#include "content/public/app/sandbox_helper_win.h"
+#include "sandbox/win/src/sandbox_types.h"
+#include "tma/app/tma_main_delegate.h"
+#include "tma/app/tma_single_instance.h"
+
+namespace {
+
+using Args = std::span<const char* const>;
+
+bool LaunchedByChromium(Args args) {
+  for (const char* const arg : args) {
+    if (std::string_view(arg).starts_with("--type=")) {
+      return true;
+    }
+  }
+  return false;
+}
+
+bool PrintVersion(Args args) {
+  if (args.size() != 1) {
+    return false;
+  }
+  const std::string_view arg(args.front());
+  if (arg == "--version") {
+    std::printf("%s %s\n", TMA_APP_ID, TMA_VERSION);
+    return true;
+  }
+  if (arg == "--version-browser") {
+    std::printf("Chromium %s\n", TMA_CHROMIUM_VERSION);
+    return true;
+  }
+  return false;
+}
+
+bool ValidUrl(std::string_view value) {
+  if (value.empty() || value.size() > 8192) return false;
+  const size_t colon = value.find(':');
+  if (colon == std::string_view::npos || colon == 0) return false;
+  const char first = value[0];
+  if (!((first >= 'a' && first <= 'z') || (first >= 'A' && first <= 'Z'))) {
+    return false;
+  }
+  for (size_t i = 1; i < colon; i++) {
+    const char c = value[i];
+    if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+          (c >= '0' && c <= '9') || c == '+' || c == '-' || c == '.')) {
+      return false;
+    }
+  }
+  for (char c : value) {
+    const unsigned char u = static_cast<unsigned char>(c);
+    if (u <= 0x20 || u == 0x7f) return false;
+  }
+  return true;
+}
+
+bool ValidAppId(std::string_view value) {
+  if (value.empty() || value.size() > 64) return false;
+  for (char c : value) {
+    if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+          (c >= '0' && c <= '9') || c == '.' || c == '_' || c == '-')) {
+      return false;
+    }
+  }
+  return true;
+}
+
+bool ParseSize(std::string_view value, int* width, int* height) {
+  const size_t x = value.find_first_of("xX");
+  if (x == std::string_view::npos || x == 0 || x + 1 >= value.size()) {
+    return false;
+  }
+  int w = 0;
+  int h = 0;
+  for (size_t i = 0; i < value.size(); i++) {
+    if (i == x) continue;
+    const char c = value[i];
+    if (c < '0' || c > '9') return false;
+    int* target = i < x ? &w : &h;
+    *target = *target * 10 + (c - '0');
+    if (*target > 16384) return false;
+  }
+  if (w < 64 || h < 64) return false;
+  *width = w;
+  *height = h;
+  return true;
+}
+
+void RefuseArguments(Args args) {
+  std::string joined;
+  bool first = true;
+  for (const char* const arg : args) {
+    if (!first) joined += ' ';
+    first = false;
+    joined += arg;
+  }
+  std::fprintf(stderr,
+               "error: TMA refused '%s'.\n"
+               "       Accepted: --version, --version-browser, --activate,\n"
+               "       --open-url URL, URL, --app-id ID, --size WxH.\n",
+               joined.c_str());
+}
+
+bool ActivateExistingInstance() {
+  return tma::SingleInstanceServer::Activate(tma::RuntimeAppId());
+}
+
+std::string WideToUtf8(const wchar_t* value) {
+  if (!value) return std::string();
+  const int size = WideCharToMultiByte(CP_UTF8, 0, value, -1, nullptr, 0,
+                                       nullptr, nullptr);
+  if (size <= 1) return std::string();
+  std::string out(static_cast<size_t>(size - 1), '\0');
+  WideCharToMultiByte(CP_UTF8, 0, value, -1, out.data(), size, nullptr,
+                      nullptr);
+  return out;
+}
+
+int RunTma(int argc, const char** argv, HINSTANCE instance) {
+  const Args all{argv, static_cast<size_t>(argc)};
+  const Args tail = all.subspan(1);
+  bool custom_args = false;
+  bool activate_requested = false;
+  std::string url;
+  std::string app_id;
+  int width = 0;
+  int height = 0;
+
+  if (!tail.empty() && !LaunchedByChromium(tail)) {
+    if (PrintVersion(tail)) return 0;
+    for (size_t i = 0; i < tail.size();) {
+      const std::string_view arg(tail[i]);
+      if (arg == "--activate") {
+        activate_requested = true;
+        custom_args = true;
+        i++;
+        continue;
+      }
+      if (arg == "--open-url" || arg == "--app-id" || arg == "--size") {
+        if (i + 1 >= tail.size()) {
+          RefuseArguments(tail);
+          return 2;
+        }
+        const std::string_view value(tail[i + 1]);
+        if (arg == "--open-url") {
+          if (!ValidUrl(value)) {
+            std::fprintf(stderr, "error: invalid URL: %s\n", tail[i + 1]);
+            return 2;
+          }
+          url.assign(value);
+        } else if (arg == "--app-id") {
+          if (!ValidAppId(value)) {
+            std::fprintf(stderr, "error: invalid app id: %s\n", tail[i + 1]);
+            return 2;
+          }
+          app_id.assign(value);
+        } else {
+          if (!ParseSize(value, &width, &height)) {
+            std::fprintf(stderr, "error: invalid size (expected WxH): %s\n",
+                         tail[i + 1]);
+            return 2;
+          }
+        }
+        custom_args = true;
+        i += 2;
+        continue;
+      }
+      if (arg.starts_with("--open-url=")) {
+        const std::string_view value = arg.substr(11);
+        if (!ValidUrl(value)) {
+          std::fprintf(stderr, "error: invalid URL: %s\n", tail[i]);
+          return 2;
+        }
+        url.assign(value);
+        custom_args = true;
+        i++;
+        continue;
+      }
+      if (arg.starts_with("--app-id=")) {
+        const std::string_view value = arg.substr(9);
+        if (!ValidAppId(value)) {
+          std::fprintf(stderr, "error: invalid app id: %s\n", tail[i]);
+          return 2;
+        }
+        app_id.assign(value);
+        custom_args = true;
+        i++;
+        continue;
+      }
+      if (arg.starts_with("--size=")) {
+        const std::string_view value = arg.substr(7);
+        if (!ParseSize(value, &width, &height)) {
+          std::fprintf(stderr, "error: invalid size (expected WxH): %s\n",
+                       tail[i]);
+          return 2;
+        }
+        custom_args = true;
+        i++;
+        continue;
+      }
+      if (ValidUrl(arg) && url.empty()) {
+        url.assign(arg);
+        custom_args = true;
+        i++;
+        continue;
+      }
+      RefuseArguments(tail);
+      return 2;
+    }
+    if (activate_requested && url.empty()) {
+      if (ActivateExistingInstance()) return 0;
+    }
+    if (!app_id.empty()) tma::SetRuntimeAppId(app_id);
+    if (width > 0 && height > 0) tma::SetRuntimeWindowSize(width, height);
+    if (!url.empty()) tma::SetRequestedUrl(url);
+  }
+
+  base::win::PinUser32();
+  base::win::AllowDarkModeForApp(true);
+  sandbox::SandboxInterfaceInfo sandbox_info = {nullptr};
+  content::InitializeSandboxInfo(&sandbox_info);
+
+  tma::TmaMainDelegate delegate;
+  content::ContentMainParams params(&delegate);
+  params.instance = instance;
+  params.sandbox_info = &sandbox_info;
+  return content::ContentMain(std::move(params));
+}
+
+}  // namespace
+
+int APIENTRY wWinMain(HINSTANCE instance, HINSTANCE, wchar_t*, int) {
+  int argc = 0;
+  wchar_t** wide_argv = CommandLineToArgvW(GetCommandLineW(), &argc);
+  if (!wide_argv) {
+    return 1;
+  }
+  std::vector<std::string> storage;
+  storage.reserve(static_cast<size_t>(argc));
+  for (int i = 0; i < argc; ++i) {
+    storage.push_back(WideToUtf8(wide_argv[i]));
+  }
+  LocalFree(wide_argv);
+  std::vector<const char*> argv;
+  argv.reserve(storage.size());
+  for (const std::string& arg : storage) argv.push_back(arg.c_str());
+  return RunTma(argc, argv.data(), instance);
+}

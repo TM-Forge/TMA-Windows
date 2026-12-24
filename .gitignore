@@ -1,0 +1,10 @@
+# Windows build output / editor files
+build/
+out/
+dist/
+release/
+*.log
+*.user
+*.suo
+.vs/
+.tmos-cache/
