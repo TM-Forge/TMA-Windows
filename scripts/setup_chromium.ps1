@@ -121,7 +121,10 @@ use_siso = false
 is_debug = false
 symbol_level = 0
 blink_symbol_level = 0
-is_official_build = true
+# Avoid ThinLTO/official build overhead so the Windows build fits CI limits.
+is_official_build = false
+use_thin_lto = false
+chrome_pgo_phase = 0
 target_os = "win"
 target_cpu = "x64"
 enable_library_cdms = true
