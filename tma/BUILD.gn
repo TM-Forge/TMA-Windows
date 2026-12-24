@@ -39,6 +39,8 @@ source_set("tma_shell") {
   testonly = true
 
   sources = [
+    "app/tma_embedded_server.cc",
+    "app/tma_embedded_server.h",
     "app/tma_main_delegate.cc",
     "app/tma_main_delegate.h",
     "app/tma_single_instance.cc",
@@ -128,5 +130,8 @@ executable("tma") {
     ":tma_identity",
     "//build/config/win:windowed",
   ]
-  libs = [ "shell32.lib" ]
+  libs = [
+    "shell32.lib",
+    "ws2_32.lib",
+  ]
 }

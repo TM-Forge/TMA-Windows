@@ -25,7 +25,11 @@ TMA-Windows เป็นโปรเจกต์แยกสำหรับ Wind
 
 ## วิธีรัน
 
+หลังแตกไฟล์ ZIP แล้ว ให้รัน `install.bat` เพื่อติดตั้งไปที่ `%USERPROFILE%\TMWorks\tma` และแทนที่ของเดิมถ้ามีอยู่แล้ว จากนั้นรัน `tma.exe` ได้โดยตรง
+
 ```powershell
+.\install.bat
+%USERPROFILE%\TMWorks\tma\tma.exe --open-url https://example.com
 .\scripts\run_tma.ps1 --open-url https://example.com
 .\scripts\run_tma.ps1 --app-id TMG --size 1280x720 --open-url http://127.0.0.1:8652/
 .\scripts\run_tma.ps1 --activate
@@ -55,7 +59,7 @@ build ทั้งหมดทำบน GitHub Actions เท่านั้น 
 - `content_shell.pak`, `icudtl.dat`, `snapshot_blob.bin`, `v8_context_snapshot.bin`
 - DLL ของ ANGLE/Vulkan ที่มีใน build (`libEGL.dll`, `libGLESv2.dll`, `d3dcompiler_47.dll`, `vulkan-1.dll`)
 - `locales/` และ `WidevineCdm/` เมื่อมี
-- `tma.conf`, `APP_VERSION`, `LICENSE`
+- `tma.conf`, `APP_VERSION`, `LICENSE` และ `install.bat`
 
 ## การตั้งค่า
 

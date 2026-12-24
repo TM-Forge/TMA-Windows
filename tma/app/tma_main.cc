@@ -21,6 +21,7 @@
 #include "content/public/app/content_main.h"
 #include "content/public/app/sandbox_helper_win.h"
 #include "sandbox/win/src/sandbox_types.h"
+#include "tma/app/tma_embedded_server.h"
 #include "tma/app/tma_main_delegate.h"
 #include "tma/app/tma_single_instance.h"
 
@@ -234,6 +235,11 @@ int RunTma(int argc, const char** argv, HINSTANCE instance) {
     if (!app_id.empty()) tma::SetRuntimeAppId(app_id);
     if (width > 0 && height > 0) tma::SetRuntimeWindowSize(width, height);
     if (!url.empty()) tma::SetRequestedUrl(url);
+  }
+
+  if (!LaunchedByChromium(tail) && url.empty()) {
+    const std::string embedded = tma::StartEmbeddedGameServer();
+    if (!embedded.empty()) tma::SetRequestedUrl(embedded);
   }
 
   base::win::PinUser32();
