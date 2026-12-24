@@ -12,7 +12,7 @@
 
 declare_args() {
   # TMA's own release number, reported by --version next to the Chromium it
-  # embeds. Keep it equal to `version` in tma.conf; setup overwrites it.
+  # embeds. Keep it equal to APP_VERSION; setup overwrites it.
   tma_version = "1.0.0"
 
   # The Chromium this binary embeds, reported by --version and

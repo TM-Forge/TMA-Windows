@@ -2,8 +2,6 @@
 $ErrorActionPreference = 'Stop'
 $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $projectRoot = Split-Path -Parent $scriptDir
-. (Join-Path $scriptDir 'tma_conf.ps1')
-$conf = Get-TmaConf (Join-Path $projectRoot 'tma.conf')
 $appName = 'tma'
 $version = (Get-Content -Raw (Join-Path $projectRoot 'APP_VERSION')).Trim()
 $chromiumSrc = if ($env:CHROMIUM_SRC) { $env:CHROMIUM_SRC } else { Join-Path $HOME 'chromium\src' }
@@ -27,7 +25,6 @@ foreach ($dir in @('locales', 'WidevineCdm')) {
   $source = Join-Path $tmaOut $dir
   if (Test-Path $source) { Copy-Item -Recurse -Force $source (Join-Path $stage $dir) }
 }
-Copy-Item -Force (Join-Path $projectRoot 'tma.conf') (Join-Path $stage 'tma.conf')
 Copy-Item -Force (Join-Path $projectRoot 'APP_VERSION') (Join-Path $stage 'APP_VERSION')
 Copy-Item -Force (Join-Path $projectRoot 'LICENSE') (Join-Path $stage 'LICENSE')
 New-Item -ItemType Directory -Force -Path $distRoot | Out-Null

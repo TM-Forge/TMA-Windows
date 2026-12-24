@@ -10,7 +10,7 @@ import("//tma/tma_config.gni")
 
 assert(is_win, "TMA-Windows only supports Windows.")
 assert(toolkit_views, "TMA-Windows requires the Views toolkit.")
-assert(tma_version != "", "version in tma.conf is empty.")
+assert(tma_version != "", "APP_VERSION is empty.")
 assert(tma_chromium_version != "",
        "CHROMIUM_VERSION is empty; --version has nothing to report.")
 

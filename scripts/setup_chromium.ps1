@@ -3,10 +3,8 @@ $ErrorActionPreference = 'Stop'
 if (-not $env:DEPOT_TOOLS_WIN_TOOLCHAIN) { $env:DEPOT_TOOLS_WIN_TOOLCHAIN = '0' }
 $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $projectRoot = Split-Path -Parent $scriptDir
-. (Join-Path $scriptDir 'tma_conf.ps1')
-
-$conf = Get-TmaConf (Join-Path $projectRoot 'tma.conf')
-$version = if ($conf.ContainsKey('version')) { $conf['version'] } else { '1.0.0' }
+$version = (Get-Content -Raw (Join-Path $projectRoot 'APP_VERSION')).Trim()
+if (-not $version) { throw 'APP_VERSION is empty' }
 $chromiumTag = (Get-Content -Raw (Join-Path $projectRoot 'CHROMIUM_VERSION')).Trim()
 
 $chromiumSrc = if ($env:CHROMIUM_SRC) { $env:CHROMIUM_SRC } else { Join-Path $HOME 'chromium\src' }

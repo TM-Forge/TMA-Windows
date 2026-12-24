@@ -56,15 +56,11 @@ build ทั้งหมดทำบน GitHub Actions เท่านั้น 
 - `content_shell.pak`, `icudtl.dat`, `snapshot_blob.bin`, `v8_context_snapshot.bin`
 - DLL ของ ANGLE/Vulkan ที่มีใน build (`libEGL.dll`, `libGLESv2.dll`, `d3dcompiler_47.dll`, `vulkan-1.dll`)
 - `locales/` และ `WidevineCdm/` เมื่อมี
-- `tma.conf`, `APP_VERSION`, `LICENSE`
+- `APP_VERSION`, `LICENSE`
 
 ## การตั้งค่า
 
-`tma.conf` ใช้กำหนดเฉพาะ `version` ของ shell โดยชื่อ executable ถูกล็อกเป็น `tma.exe`
-
-| คีย์ | ค่าเริ่มต้น | คำอธิบาย |
-|---|---|---|
-| `version` | `1.0.0` | เวอร์ชันของ TMA-Windows |
+ไม่มีการใช้ `tma.conf` แล้ว — ชื่อ executable ถูกล็อกเป็น `tma.exe` และเวอร์ชันอ่านจาก `APP_VERSION`
 
 `--app-id`, `--size` และ `--open-url` ต้องส่งตอนรันด้วย `--` ครบทั้งสามค่า ถ้าไม่ส่งจะไม่เปิดหน้าต่างและจบด้วย error
 
