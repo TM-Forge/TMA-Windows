@@ -30,7 +30,6 @@ foreach ($dir in @('locales', 'WidevineCdm')) {
 Copy-Item -Force (Join-Path $projectRoot 'tma.conf') (Join-Path $stage 'tma.conf')
 Copy-Item -Force (Join-Path $projectRoot 'APP_VERSION') (Join-Path $stage 'APP_VERSION')
 Copy-Item -Force (Join-Path $projectRoot 'LICENSE') (Join-Path $stage 'LICENSE')
-Copy-Item -Force (Join-Path $projectRoot 'install.bat') (Join-Path $stage 'install.bat')
 New-Item -ItemType Directory -Force -Path $distRoot | Out-Null
 $zip = Join-Path $distRoot "tma-windows-$version.zip"
 if (Test-Path $zip) { Remove-Item -Force $zip }
