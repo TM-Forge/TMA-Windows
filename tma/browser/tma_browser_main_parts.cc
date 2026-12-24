@@ -24,21 +24,19 @@ namespace tma {
 
 namespace {
 
-// Percent-encoded fallback page, shown when the startup URL baked into this
-// build is not usable. scripts/setup_chromium.ps1 rejects a tma.conf that does
-// not state "url:<something with a scheme>", so reaching this means args.gn
-// was edited by hand -- it says so rather than opening an empty window.
-constexpr char kBadStartupUrl[] =
+// Percent-encoded page, shown when no usable URL was supplied at runtime.
+// TMA has no compiled-in startup URL: the window target is always passed with
+// --open-url URL (or a bare URL argument).
+constexpr char kMissingUrlPage[] =
     "data:text/html;charset=utf-8,"
     "%3C!doctype%20html%3E%3Cmeta%20charset%3Dutf-8%3E"
     "%3Ctitle%3E" TMA_APP_NAME "%3C%2Ftitle%3E"
     "%3Cbody%20style%3D%22font%3A16px%20system-ui%2Csans-serif%3B"
-    "margin%3A4rem%2Ccolor%3A%23444%22%3E"
+    "margin%3A4rem%3Bcolor%3A%23444%22%3E"
     "%3Ch1%3E" TMA_APP_NAME "%3C%2Fh1%3E"
-    "%3Cp%3EThe%20startup%20URL%20baked%20into%20this%20build%20is%20not%20"
-    "a%20usable%20URL.%3C%2Fp%3E"
-    "%3Cp%3ESet%20%22startup%20%3D%20url%3A...%22%20in%20tma.conf%20and%20"
-    "rebuild%20TMA-Windows.%3C%2Fp%3E"
+    "%3Cp%3ENo%20usable%20URL%20was%20supplied%20at%20runtime.%3C%2Fp%3E"
+    "%3Cp%3EStart%20TMA%20with%20%3Ccode%3E--open-url%20URL%3C%2Fcode%3E%20"
+    "or%20a%20URL%20argument.%3C%2Fp%3E"
     "%3C%2Fbody%3E";
 
 // Content shell registers a resource provider so that net/ can look up
@@ -116,22 +114,19 @@ void TmaBrowserMainParts::RaiseWindow() {
 }
 
 GURL TmaBrowserMainParts::GetStartupURL() const {
-  // A URL supplied on the command line (tma URL / --open-url) wins over the
-  // tma.conf default; that is how the single shared TMA binary opens an app.
-  if (!RequestedUrl().empty()) {
-    const GURL requested(RequestedUrl());
-    if (requested.is_valid() && requested.has_scheme()) {
-      return requested;
-    }
-    LOG(WARNING) << "requested TMA URL is not usable: " << RequestedUrl();
-    return GURL(kBadStartupUrl);
+  // TMA has no compiled-in startup URL. Every launch supplies the target at
+  // runtime with --open-url URL (or a bare URL); that is how the single shared
+  // TMA binary opens an app.
+  if (RequestedUrl().empty()) {
+    LOG(WARNING) << "no URL supplied; start TMA with --open-url URL";
+    return GURL(kMissingUrlPage);
   }
-  const GURL startup(TMA_STARTUP_URL);
-  if (startup.is_valid() && startup.has_scheme()) {
-    return startup;
+  const GURL requested(RequestedUrl());
+  if (requested.is_valid() && requested.has_scheme()) {
+    return requested;
   }
-  LOG(WARNING) << "tma.conf startup is not a usable URL: " << TMA_STARTUP_URL;
-  return GURL(kBadStartupUrl);
+  LOG(WARNING) << "requested TMA URL is not usable: " << RequestedUrl();
+  return GURL(kMissingUrlPage);
 }
 
 std::unique_ptr<content::ShellPlatformDelegate>

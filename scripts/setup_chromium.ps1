@@ -9,9 +9,6 @@ $conf = Get-TmaConf (Join-Path $projectRoot 'tma.conf')
 $appName = if ($conf.ContainsKey('app_name')) { $conf['app_name'] } else { 'tma' }
 $appId = if ($conf.ContainsKey('app_id')) { $conf['app_id'] } else { $appName }
 $version = if ($conf.ContainsKey('version')) { $conf['version'] } else { '1.0.0' }
-$startup = if ($conf.ContainsKey('startup')) { $conf['startup'] } else { 'url:https://example.com' }
-if (-not $startup.StartsWith('url:')) { throw "tma.conf startup must be url:<url>" }
-$startupUrl = $startup.Substring(4)
 $minWidth = if ($conf.ContainsKey('min_width')) { [int]$conf['min_width'] } else { 320 }
 $minHeight = if ($conf.ContainsKey('min_height')) { [int]$conf['min_height'] } else { 200 }
 $chromiumTag = (Get-Content -Raw (Join-Path $projectRoot 'CHROMIUM_VERSION')).Trim()
@@ -138,7 +135,6 @@ enable_reporting = false
 tma_app_name = "$appName"
 tma_app_id = "$appId"
 tma_version = "$version"
-tma_startup_url = "$startupUrl"
 tma_min_width = $minWidth
 tma_min_height = $minHeight
 tma_chromium_version = "$chromiumTag"

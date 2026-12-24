@@ -1,7 +1,7 @@
 # Owner: Time And Time Studio
 # Date: 2026-10-09 08:50 +0700
 
-# Application identity, startup URL and window floor for TMA.
+# Application identity and window floor for TMA.
 #
 # The values themselves live in //tma.conf, which scripts/scripts/setup_chromium.ps1
 # reads and appends to GN_ARGS -- so these declare_args() defaults are only a
@@ -11,10 +11,10 @@
 #
 # Everything here is compile-time on purpose. The output binary is named
 # <tma_app_name>, and a process cannot rename its own file by reading a
-# config, so the name has to be decided before the link. The startup URL and
-# the window floor follow the same reasoning: TMA takes no command-line
-# argument at all, so what the window opens and how small it may get are
-# properties of the binary rather than of how it happened to be invoked.
+# config, so the name has to be decided before the link. The window floor
+# follows the same reasoning: how small the window may get is a property of
+# the binary. The startup URL is not a build-time value -- it is supplied at
+# runtime with --open-url URL (or a bare URL argument).
 #
 # See //tma/BUILD.gn for where each one lands.
 
@@ -28,12 +28,6 @@ declare_args() {
   # TMA's own release number, reported by --version next to the Chromium it
   # embeds. Keep it equal to `version` in tma.conf; setup overwrites it.
   tma_version = "1.0.0"
-
-  # The one URL the window opens. scripts/setup_chromium.ps1 owns the format of the
-  # `startup` key in tma.conf and strips its "url:" prefix, so this file never
-  # has to interpret a string. Empty only if someone hand-edits args.gn:
-  # setup rejects a config that does not state a URL.
-  tma_startup_url = "https://example.com"
 
   # Smallest the window may be, in pixels -- the client (web content) area.
   # The strip TMA draws along the top adds to the height on top of this.

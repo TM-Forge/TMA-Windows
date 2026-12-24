@@ -67,9 +67,10 @@ build ทั้งหมดทำบน GitHub Actions เท่านั้น 
 | `app_name` | `tma` | ชื่อไฟล์ executable (`tma.exe`) |
 | `app_id` | `tma` | identity สำหรับ mutex/pipe ของ Windows |
 | `version` | `1.0.0` | เวอร์ชันของ TMA-Windows |
-| `startup` | `url:https://example.com` | URL เริ่มต้นเมื่อไม่ส่ง argument |
 | `min_width` | `320` | ความกว้างขั้นต่ำของเนื้อหา (px) |
 | `min_height` | `200` | ความสูงขั้นต่ำของเนื้อหา (px) |
+
+URL เริ่มต้นไม่ได้อยู่ใน `tma.conf` — ต้องส่งตอนรันด้วย `--open-url URL` หรือ URL argument
 
 ## repo ที่เกี่ยวข้อง
 
