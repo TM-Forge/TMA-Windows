@@ -1,5 +1,6 @@
 # Pin and graft TMA-Windows onto a Chromium checkout (Windows only).
 $ErrorActionPreference = 'Stop'
+if (-not $env:DEPOT_TOOLS_WIN_TOOLCHAIN) { $env:DEPOT_TOOLS_WIN_TOOLCHAIN = '0' }
 $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $projectRoot = Split-Path -Parent $scriptDir
 . (Join-Path $scriptDir 'tma_conf.ps1')

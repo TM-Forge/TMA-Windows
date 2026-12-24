@@ -14,6 +14,7 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 360
     env:
+      DEPOT_TOOLS_WIN_TOOLCHAIN: '0'
       TMOS_SOURCE_ROOT: ${{ github.workspace }}
       TMOS_DATA_ROOT: ${{ github.workspace }}/.tmos-ci
       TMOS_APP_WORK_ROOT: ${{ github.workspace }}/.tmos-ci/work/apps
