@@ -21,7 +21,7 @@ TMA-Windows เป็นโปรเจกต์แยกสำหรับ Wind
 - Windows 10/11 x64
 - Visual Studio 2022 พร้อม C++ desktop workload และ Windows SDK
 - Python 3 และ Git
-- GitHub Actions `windows-latest` สำหรับ build/release
+- GitHub Actions self-hosted Windows runner (`windows-qemu`) สำหรับ build/release
 
 ## วิธีรัน
 
@@ -34,12 +34,26 @@ TMA-Windows เป็นโปรเจกต์แยกสำหรับ Wind
 
 ## build บน GitHub
 
-build ทั้งหมดทำบน GitHub Actions เท่านั้น โดยรันบน `windows-latest`
+build ทั้งหมดทำบน GitHub Actions เท่านั้น โดยรันบน self-hosted runner `windows-qemu` ซึ่งเป็น Windows 11 VM บน QEMU/KVM
 
 - repository: `https://github.com/TM-Forge/TMA-Windows`
 - workflow: `.github/workflows/build-release.yml`
 - trigger: `workflow_dispatch` (สั่ง build เองผ่าน GitHub Actions)
 - asset ที่ได้: `tma-windows-<version>.zip` พร้อม `.sha256`
+
+### เตรียม QEMU Windows runner ครั้งเดียว
+
+บนเครื่อง Fedora ที่มี KVM และพื้นที่ว่างพอ (อย่างน้อย ~80 GB) รัน:
+
+```bash
+./scripts/setup-qemu-windows-runner.sh --token <runner-registration-token>
+```
+
+สคริปต์จะติดตั้ง QEMU, ดาวน์โหลด Windows 11 Enterprise Evaluation, สร้าง ISO สำหรับติดตั้งแบบ unattended (BIOS/MBR), ติดตั้ง Git/Python/PowerShell 7/Visual Studio Build Tools/Windows SDK และ GitHub Actions runner ลงทะเบียนให้ repo นี้ พร้อม start service ให้อัตโนมัติ
+
+- token สร้างได้จาก `https://github.com/TM-Forge/TMA-Windows/settings/actions/runners/new`
+- ค่าเริ่มต้น: VM อยู่ที่ `~/TMWorks/qemu-windows-runner`, SSH `127.0.0.1:2222`, VNC `127.0.0.1:5901`
+- ดูตัวเลือกเพิ่มเติม: `./scripts/setup-qemu-windows-runner.sh --help`
 
 ขั้นตอนใน workflow:
 1. ติดตั้ง Python และ depot_tools
