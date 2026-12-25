@@ -2,6 +2,14 @@
 # Default: use all logical processors in the VM.
 param([int]$Jobs = 0)
 $ErrorActionPreference = 'Stop'
+if (-not $env:DEPOT_TOOLS_WIN_TOOLCHAIN) { $env:DEPOT_TOOLS_WIN_TOOLCHAIN = '0' }
+if (-not $env:vs2022_install) {
+  $vswhere = 'C:\Program Files (x86)\Microsoft Visual Studio\Installer\vswhere.exe'
+  if (Test-Path $vswhere) {
+    $vsPath = & $vswhere -products * -version '[17.0,18.0)' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath 2>$null | Select-Object -First 1
+    if ($vsPath) { $env:vs2022_install = $vsPath.Trim() }
+  }
+}
 if ($Jobs -le 0) { $Jobs = [Environment]::ProcessorCount }
 $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $chromiumSrc = if ($env:CHROMIUM_SRC) { $env:CHROMIUM_SRC } else { Join-Path $HOME 'chromium\src' }
