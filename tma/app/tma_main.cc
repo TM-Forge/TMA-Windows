@@ -124,6 +124,11 @@ void RefuseArguments(Args args) {
                joined.c_str());
 }
 
+void PrintValueError(const char* label, std::string_view value) {
+  const std::string text(value);
+  std::fprintf(stderr, "error: %s: %s\n", label, text.c_str());
+}
+
 bool ActivateExistingInstance() {
   return tma::SingleInstanceServer::Activate(tma::RuntimeAppId());
 }
@@ -166,22 +171,19 @@ int RunTma(int argc, const char** argv, HINSTANCE instance) {
         const std::string_view value(tail[i + 1]);
         if (arg == "--open-url") {
           if (!ValidUrl(value)) {
-            std::fprintf(stderr, "error: invalid URL: %.*s\n",
-                         static_cast<int>(value.size()), value.data());
+            PrintValueError("invalid URL", value);
             return 2;
           }
           url.assign(value);
         } else if (arg == "--app-id") {
           if (!ValidAppId(value)) {
-            std::fprintf(stderr, "error: invalid app id: %.*s\n",
-                         static_cast<int>(value.size()), value.data());
+            PrintValueError("invalid app id", value);
             return 2;
           }
           app_id.assign(value);
         } else {
           if (!ParseSize(value, &width, &height)) {
-            std::fprintf(stderr, "error: invalid size (expected WxH): %.*s\n",
-                         static_cast<int>(value.size()), value.data());
+            PrintValueError("invalid size (expected WxH)", value);
             return 2;
           }
         }
@@ -191,8 +193,7 @@ int RunTma(int argc, const char** argv, HINSTANCE instance) {
       if (arg.starts_with("--open-url=")) {
         const std::string_view value = arg.substr(11);
         if (!ValidUrl(value)) {
-          std::fprintf(stderr, "error: invalid URL: %.*s\n",
-                       static_cast<int>(value.size()), value.data());
+          PrintValueError("invalid URL", value);
           return 2;
         }
         url.assign(value);
@@ -202,8 +203,7 @@ int RunTma(int argc, const char** argv, HINSTANCE instance) {
       if (arg.starts_with("--app-id=")) {
         const std::string_view value = arg.substr(9);
         if (!ValidAppId(value)) {
-          std::fprintf(stderr, "error: invalid app id: %.*s\n",
-                         static_cast<int>(value.size()), value.data());
+          PrintValueError("invalid app id", value);
           return 2;
         }
         app_id.assign(value);
@@ -213,8 +213,7 @@ int RunTma(int argc, const char** argv, HINSTANCE instance) {
       if (arg.starts_with("--size=")) {
         const std::string_view value = arg.substr(7);
         if (!ParseSize(value, &width, &height)) {
-          std::fprintf(stderr, "error: invalid size (expected WxH): %.*s\n",
-                       static_cast<int>(value.size()), value.data());
+          PrintValueError("invalid size (expected WxH)", value);
           return 2;
         }
         i++;

@@ -150,19 +150,6 @@ if (-not $shellText.Contains('browser/shell_file_select_helper.cc')) {
   Set-Content -LiteralPath $shellBuild -Value $shellText -NoNewline
 }
 
-# Disable UBSan hardening cflags while keeping the config targets defined:
-# some third-party BUILD.gn files explicitly remove one of these configs.
-$sanitizersGni = Join-Path $chromiumSrc 'build\config\sanitizers\sanitizers.gni'
-if (Test-Path $sanitizersGni) {
-  $sanitizersText = Get-Content -Raw $sanitizersGni
-  $sanitizersUpdated = $sanitizersText.Replace(
-    '_condition = !is_ubsan && !is_wasm && is_clang',
-    '_condition = false && !is_ubsan && !is_wasm && is_clang')
-  if ($sanitizersUpdated -ne $sanitizersText) {
-    Set-Content -LiteralPath $sanitizersGni -Value $sanitizersUpdated -NoNewline
-  }
-}
-
 # Keep the Windows feature pruning aligned with App/TMA/scripts/setup_chromium.sh.
 # Linux-only platform args (Ozone Wayland, GTK/GLib, PipeWire, ALSA, Qt, CUPS,
 # Linux installer) are intentionally omitted. enable_library_cdms stays at the
@@ -262,13 +249,6 @@ include_transport_security_state_preload_list = false
 enable_oop_printing = false
 use_clang_modules = false
 disable_fieldtrial_testing_config = false
-# CI speed: skip Chromium's clang analysis plugins and stack auto-init, and do
-# not fail warnings as errors (matches App/TMA/scripts/setup_chromium.sh).
-clang_use_chrome_plugins = false
-clang_use_raw_ptr_plugin = false
-clang_use_unsafe_buffers_plugin = false
-init_stack_vars = false
-treat_warnings_as_errors = false
 tma_version = "$version"
 tma_chromium_version = "$chromiumTag"
 "@
