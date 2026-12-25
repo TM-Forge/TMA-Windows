@@ -1,6 +1,15 @@
 # Pin and graft TMA-Windows onto a Chromium checkout (Windows only).
 $ErrorActionPreference = 'Stop'
 if (-not $env:DEPOT_TOOLS_WIN_TOOLCHAIN) { $env:DEPOT_TOOLS_WIN_TOOLCHAIN = '0' }
+if (-not $env:vs2022_install) {
+  $vswhere = 'C:\Program Files (x86)\Microsoft Visual Studio\Installer\vswhere.exe'
+  if (Test-Path $vswhere) {
+    $vsPath = & $vswhere -products * -version '[17.0,18.0)' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath 2>$null | Select-Object -First 1
+    if ($vsPath) { $env:vs2022_install = $vsPath.Trim() }
+  }
+  if (-not $env:vs2022_install) { throw 'Visual Studio 2022 Build Tools with C++ tools not found' }
+  Write-Host "Using Visual Studio at $env:vs2022_install"
+}
 $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $projectRoot = Split-Path -Parent $scriptDir
 $version = (Get-Content -Raw (Join-Path $projectRoot 'APP_VERSION')).Trim()

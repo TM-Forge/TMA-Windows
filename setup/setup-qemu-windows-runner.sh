@@ -283,9 +283,10 @@ try {
 
   $vswhere = 'C:\Program Files (x86)\Microsoft Visual Studio\Installer\vswhere.exe'
   $haveCpp = $false
+  $vsPath = $null
   if (Test-Path $vswhere) {
-    $found = & $vswhere -products * -latest -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath 2>$null
-    if ($found) { $haveCpp = $true }
+    $found = & $vswhere -products * -latest -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath 2>$null | Select-Object -First 1
+    if ($found) { $haveCpp = $true; $vsPath = $found.Trim() }
   }
   if (-not $haveCpp) {
     Log 'setup: installing Visual Studio Build Tools'
@@ -300,7 +301,13 @@ try {
     )
     $p = Start-Process -FilePath 'C:\vs_buildtools.exe' -ArgumentList $vsArgs -Wait -PassThru
     if ($p.ExitCode -ne 0 -and $p.ExitCode -ne 3010) { throw "VS Build Tools install failed: $($p.ExitCode)" }
+    $vsPath = 'C:\BuildTools'
     Log 'setup: Visual Studio Build Tools installed'
+  }
+  if ($vsPath) {
+    [Environment]::SetEnvironmentVariable('vs2022_install', $vsPath, 'Machine')
+    $env:vs2022_install = $vsPath
+    Log "setup: vs2022_install=$vsPath"
   }
 
   Log 'setup: extracting GitHub Actions runner'

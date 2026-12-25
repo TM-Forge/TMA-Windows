@@ -22,6 +22,8 @@ jobs:
     steps:
       - name: Checkout TMA-Windows
         uses: actions/checkout@v4
+        with:
+          clean: false
 
       - name: Setup Python
         if: runner.environment == 'github-hosted'
