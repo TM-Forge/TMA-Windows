@@ -47,7 +47,8 @@ if ($at -ne $chromiumTag) {
 }
 
 Push-Location $chromiumParent
-cmd /c "gclient.bat sync --no-history --jobs=4"
+$syncJobs = [Environment]::ProcessorCount
+cmd /c "gclient.bat sync --no-history --jobs=$syncJobs"
 if ($LASTEXITCODE -ne 0) { throw 'gclient sync failed' }
 Pop-Location
 

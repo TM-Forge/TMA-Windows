@@ -23,8 +23,8 @@
 #
 # Optional environment / flags:
 #   QEMU_WIN_DIR      VM directory (default: ~/TMWorks/qemu-windows-runner)
-#   QEMU_CPUS         vCPUs (default: 8)
-#   QEMU_MEMORY_MB    RAM in MiB (default: 16384)
+#   QEMU_CPUS         vCPUs (default: 12)
+#   QEMU_MEMORY_MB    RAM in MiB (default: 20480)
 #   QEMU_DISK_SIZE    qcow2 virtual size (default: 140G)
 #   QEMU_SSH_PORT     hostfwd SSH port (default: 2222)
 #   QEMU_HTTP_PORT    host HTTP staging port (default: 8080)
@@ -41,8 +41,8 @@ RUNNER_LABELS="windows-qemu"
 RUNNER_VERSION="${RUNNER_VERSION:-2.339.1}"
 RUNNER_TOKEN="${RUNNER_TOKEN:-}"
 VM_DIR="${QEMU_WIN_DIR:-$HOME/TMWorks/qemu-windows-runner}"
-CPUS="${QEMU_CPUS:-8}"
-MEMORY="${QEMU_MEMORY_MB:-16384}"
+CPUS="${QEMU_CPUS:-12}"
+MEMORY="${QEMU_MEMORY_MB:-20480}"
 DISK_SIZE="${QEMU_DISK_SIZE:-140G}"
 SSH_PORT="${QEMU_SSH_PORT:-2222}"
 VNC_DISPLAY="${QEMU_VNC_DISPLAY:-1}"

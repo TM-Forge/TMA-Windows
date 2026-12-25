@@ -41,7 +41,7 @@ jobs:
 
       - name: Build TMA-Windows
         shell: pwsh
-        run: ./scripts/build_tma.ps1 -Jobs 4
+        run: ./scripts/build_tma.ps1
 
       - name: Package TMA-Windows
         shell: pwsh
