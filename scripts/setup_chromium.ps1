@@ -173,6 +173,10 @@ dcheck_always_on = false
 v8_dcheck_always_on = false
 enable_expensive_dchecks = false
 partition_alloc_dcheck_always_on = false
+use_alloc_token = false
+v8_force_optimize_speed = true
+v8_use_external_startup_data = true
+include_both_v8_snapshots = false
 allow_avx512 = false
 enable_remoting = false
 enable_chromoting_crashpad = false
@@ -226,7 +230,8 @@ webnn_use_litert = false
 build_tflite_with_xnnpack = false
 enable_compute_pressure = false
 devtools_bundle = false
-optimize_webui = false
+optimize_webui = true
+enable_webui_generate_code_cache = true
 rtc_enable_sctp = false
 rtc_include_dav1d_in_internal_decoder_factory = false
 chrome_wide_echo_cancellation_supported = false
@@ -237,7 +242,7 @@ tint_build_msl_writer = false
 tint_build_hlsl_writer = true
 v8_enable_temporal_support = false
 v8_use_perfetto = false
-use_v8_context_snapshot = false
+use_v8_context_snapshot = true
 enable_trace_logging = false
 optional_trace_events_enabled = false
 enable_perfetto_zlib = false
@@ -254,6 +259,7 @@ disable_fieldtrial_testing_config = false
 tma_version = "$version"
 tma_chromium_version = "$chromiumTag"
 "@
+& (Join-Path $scriptDir 'uncompressed_resources.ps1') -ChromiumSrc $chromiumSrc
 New-Item -ItemType Directory -Force -Path $tmaOut | Out-Null
 $argsPath = Join-Path $tmaOut 'args.gn'
 $desiredArgs = $gnArgs.Trim()
