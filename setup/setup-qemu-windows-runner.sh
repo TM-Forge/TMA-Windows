@@ -424,7 +424,7 @@ cat > "$VM_DIR/seed/autounattend.xml" <<XMLEOF
         <SynchronousCommand wcm:action="add">
           <Order>1</Order>
           <Description>TMOS VM setup</Description>
-          <CommandLine>powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "$ProgressPreference='SilentlyContinue'; for($i=0;$i -lt 120;$i++){try{Invoke-WebRequest -UseBasicParsing -Uri 'http://10.0.2.2:${HTTP_PORT}/setup.ps1' -OutFile 'C:\setup.ps1'; break}catch{Start-Sleep -Seconds 5}}; if (Test-Path 'C:\setup.ps1') { powershell.exe -NoProfile -ExecutionPolicy Bypass -File 'C:\setup.ps1' }"</CommandLine>
+          <CommandLine>powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "\$ProgressPreference='SilentlyContinue'; for(\$i=0;\$i -lt 120;\$i++){try{Invoke-WebRequest -UseBasicParsing -Uri 'http://10.0.2.2:${HTTP_PORT}/setup.ps1' -OutFile 'C:\setup.ps1'; break}catch{Start-Sleep -Seconds 5}}; if (Test-Path 'C:\setup.ps1') { powershell.exe -NoProfile -ExecutionPolicy Bypass -File 'C:\setup.ps1' }"</CommandLine>
           <RequiresUserInput>false</RequiresUserInput>
         </SynchronousCommand>
       </FirstLogonCommands>
