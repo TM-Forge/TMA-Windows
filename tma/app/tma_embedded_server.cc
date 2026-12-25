@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cstdio>
+#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -99,12 +100,11 @@ const char* ContentTypeFor(const std::wstring& path) {
   return "application/octet-stream";
 }
 
-void SendAll(SOCKET socket, const char* data, size_t length) {
-  while (length > 0) {
-    const int sent = ::send(socket, data, static_cast<int>(length), 0);
+void SendAll(SOCKET socket, std::string_view data) {
+  while (!data.empty()) {
+    const int sent = ::send(socket, data.data(), static_cast<int>(data.size()), 0);
     if (sent <= 0) return;
-    data += sent;
-    length -= static_cast<size_t>(sent);
+    data.remove_prefix(static_cast<size_t>(sent));
   }
 }
 
@@ -117,8 +117,8 @@ void SendResponse(SOCKET socket, const char* status, const char* content_type,
   header += "\r\nContent-Length: ";
   header += std::to_string(body.size());
   header += "\r\nCache-Control: no-cache\r\nConnection: close\r\n\r\n";
-  SendAll(socket, header.data(), header.size());
-  if (!body.empty()) SendAll(socket, body.data(), body.size());
+  SendAll(socket, header);
+  if (!body.empty()) SendAll(socket, body);
 }
 
 bool ReadWholeFile(const std::wstring& path, std::string* data) {
@@ -137,7 +137,10 @@ bool ReadWholeFile(const std::wstring& path, std::string* data) {
     DWORD read = 0;
     const DWORD chunk = static_cast<DWORD>(
         std::min<size_t>(data->size() - offset, 1024 * 1024));
-    if (!ReadFile(file, data->data() + offset, chunk, &read, nullptr) || read == 0) {
+    std::span<char> buffer(data->data(), data->size());
+    if (!ReadFile(file, buffer.subspan(offset, chunk).data(), chunk, &read,
+                  nullptr) ||
+        read == 0) {
       CloseHandle(file);
       return false;
     }
@@ -236,13 +239,12 @@ void ServeClient(SOCKET client, const ServerContext& context) {
 
 DWORD WINAPI ServerThread(LPVOID parameter) {
   auto* context = static_cast<ServerContext*>(parameter);
-  while (true) {
+  for (;;) {
     SOCKET client = accept(context->listen_socket, nullptr, nullptr);
     if (client == INVALID_SOCKET) continue;
     ServeClient(client, *context);
     closesocket(client);
   }
-  return 0;
 }
 
 }  // namespace

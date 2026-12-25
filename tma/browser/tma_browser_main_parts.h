@@ -6,6 +6,7 @@
 
 #include <memory>
 
+#include "base/memory/raw_ptr.h"
 #include "content/shell/browser/shell_browser_main_parts.h"
 #include "tma/app/tma_single_instance.h"
 
@@ -48,7 +49,7 @@ class TmaBrowserMainParts : public content::ShellBrowserMainParts {
   // activation pipe.
   void RaiseWindow();
 
-  content::Shell* shell_ = nullptr;
+  raw_ptr<content::Shell> shell_ = nullptr;
   std::unique_ptr<SingleInstanceServer> activation_server_;
 };
 

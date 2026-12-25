@@ -143,7 +143,6 @@ int RunTma(int argc, const char** argv, HINSTANCE instance) {
   const Args all{argv, static_cast<size_t>(argc)};
   const Args tail = all.subspan(1);
   const bool is_browser = !LaunchedByChromium(tail);
-  bool custom_args = false;
   bool activate_requested = false;
   std::string url;
   std::string app_id;
@@ -156,7 +155,6 @@ int RunTma(int argc, const char** argv, HINSTANCE instance) {
       const std::string_view arg(tail[i]);
       if (arg == "--activate") {
         activate_requested = true;
-        custom_args = true;
         i++;
         continue;
       }
@@ -168,57 +166,57 @@ int RunTma(int argc, const char** argv, HINSTANCE instance) {
         const std::string_view value(tail[i + 1]);
         if (arg == "--open-url") {
           if (!ValidUrl(value)) {
-            std::fprintf(stderr, "error: invalid URL: %s\n", tail[i + 1]);
+            std::fprintf(stderr, "error: invalid URL: %.*s\n",
+                         static_cast<int>(value.size()), value.data());
             return 2;
           }
           url.assign(value);
         } else if (arg == "--app-id") {
           if (!ValidAppId(value)) {
-            std::fprintf(stderr, "error: invalid app id: %s\n", tail[i + 1]);
+            std::fprintf(stderr, "error: invalid app id: %.*s\n",
+                         static_cast<int>(value.size()), value.data());
             return 2;
           }
           app_id.assign(value);
         } else {
           if (!ParseSize(value, &width, &height)) {
-            std::fprintf(stderr, "error: invalid size (expected WxH): %s\n",
-                         tail[i + 1]);
+            std::fprintf(stderr, "error: invalid size (expected WxH): %.*s\n",
+                         static_cast<int>(value.size()), value.data());
             return 2;
           }
         }
-        custom_args = true;
         i += 2;
         continue;
       }
       if (arg.starts_with("--open-url=")) {
         const std::string_view value = arg.substr(11);
         if (!ValidUrl(value)) {
-          std::fprintf(stderr, "error: invalid URL: %s\n", tail[i]);
+          std::fprintf(stderr, "error: invalid URL: %.*s\n",
+                       static_cast<int>(value.size()), value.data());
           return 2;
         }
         url.assign(value);
-        custom_args = true;
         i++;
         continue;
       }
       if (arg.starts_with("--app-id=")) {
         const std::string_view value = arg.substr(9);
         if (!ValidAppId(value)) {
-          std::fprintf(stderr, "error: invalid app id: %s\n", tail[i]);
+          std::fprintf(stderr, "error: invalid app id: %.*s\n",
+                         static_cast<int>(value.size()), value.data());
           return 2;
         }
         app_id.assign(value);
-        custom_args = true;
         i++;
         continue;
       }
       if (arg.starts_with("--size=")) {
         const std::string_view value = arg.substr(7);
         if (!ParseSize(value, &width, &height)) {
-          std::fprintf(stderr, "error: invalid size (expected WxH): %s\n",
-                       tail[i]);
+          std::fprintf(stderr, "error: invalid size (expected WxH): %.*s\n",
+                       static_cast<int>(value.size()), value.data());
           return 2;
         }
-        custom_args = true;
         i++;
         continue;
       }
@@ -279,8 +277,9 @@ int APIENTRY wWinMain(HINSTANCE instance, HINSTANCE, wchar_t*, int) {
   }
   std::vector<std::string> storage;
   storage.reserve(static_cast<size_t>(argc));
-  for (int i = 0; i < argc; ++i) {
-    storage.push_back(WideToUtf8(wide_argv[i]));
+  const std::span<wchar_t*> wide_args(wide_argv, static_cast<size_t>(argc));
+  for (wchar_t* arg : wide_args) {
+    storage.push_back(WideToUtf8(arg));
   }
   LocalFree(wide_argv);
   std::vector<const char*> argv;
