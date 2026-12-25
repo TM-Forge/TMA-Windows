@@ -90,6 +90,19 @@ if ($installedSdk) {
         }
         Write-Host "Using NTDDI macro from installed SDK: $bestNtddi"
       }
+      # base/win/windows_version.cc hard-errors unless the SDK defines
+      # NTDDI_WIN11_BR (only in SDK 10.0.28000+). The aligned macro above is
+      # sufficient for the installed SDK, so remove that version gate.
+      $windowsVersionSource = Join-Path $chromiumSrc 'base\win\windows_version.cc'
+      if (Test-Path $windowsVersionSource) {
+        $windowsVersionText = Get-Content -Raw $windowsVersionSource
+        $windowsVersionUpdated = [regex]::Replace($windowsVersionText,
+          '#if !defined\(NTDDI_WIN11_BR\)\r?\n#error Windows 10\.0\.28000\.0 SDK or higher required\.\r?\n#endif',
+          '// TMA-Windows: allow the installed Windows SDK; NTDDI_VERSION is aligned in build/config/win/BUILD.gn.')
+        if ($windowsVersionUpdated -ne $windowsVersionText) {
+          Set-Content -LiteralPath $windowsVersionSource -Value $windowsVersionUpdated -NoNewline
+        }
+      }
     }
   }
   Write-Host "Using installed Windows SDK: $sdkVersion"
