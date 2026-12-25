@@ -61,6 +61,37 @@ if ($installedSdk) {
       }
     }
   }
+  # Chromium 155 targets NTDDI_WIN11_BR, a macro only present in SDK
+  # 10.0.28000+. With an older installed SDK the macro expands to 0 and hides
+  # Win32 types such as FILE_INFO_BY_HANDLE_CLASS. Pick the newest NTDDI macro
+  # that the installed SDK actually defines.
+  $sdkDdk = Join-Path $installedSdk.FullName 'shared\sdkddkver.h'
+  if (Test-Path $sdkDdk) {
+    $sdkDdkText = Get-Content -Raw $sdkDdk
+    $bestNtddi = $null
+    $bestNtddiValue = [uint64]0
+    foreach ($ntddiMatch in [regex]::Matches($sdkDdkText, '#define\s+(NTDDI_WIN(?:10|11)_[A-Z0-9_]+)\s+(0x[0-9A-Fa-f]+)')) {
+      try {
+        $hex = $ntddiMatch.Groups[2].Value.Substring(2)
+        $value = [Convert]::ToUInt64($hex, 16)
+        if ($null -eq $bestNtddi -or $value -gt $bestNtddiValue) {
+          $bestNtddi = $ntddiMatch.Groups[1].Value
+          $bestNtddiValue = $value
+        }
+      } catch {}
+    }
+    if ($bestNtddi) {
+      $winConfig = Join-Path $chromiumSrc 'build\config\win\BUILD.gn'
+      if (Test-Path $winConfig) {
+        $winConfigText = Get-Content -Raw $winConfig
+        $winConfigUpdated = [regex]::Replace($winConfigText, 'NTDDI_VERSION=NTDDI_WIN(?:10|11)_[A-Z0-9_]+', "NTDDI_VERSION=$bestNtddi")
+        if ($winConfigUpdated -ne $winConfigText) {
+          Set-Content -LiteralPath $winConfig -Value $winConfigUpdated -NoNewline
+        }
+        Write-Host "Using NTDDI macro from installed SDK: $bestNtddi"
+      }
+    }
+  }
   Write-Host "Using installed Windows SDK: $sdkVersion"
 }
 
