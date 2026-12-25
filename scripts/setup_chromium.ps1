@@ -241,7 +241,8 @@ chrome_wide_echo_cancellation_supported = false
 media_use_iamf_tools = false
 enable_vrp_flags = false
 tint_build_msl_writer = false
-tint_build_hlsl_writer = false
+# Windows D3D Dawn requires the HLSL writer (do not disable like Linux).
+tint_build_hlsl_writer = true
 v8_enable_temporal_support = false
 v8_use_perfetto = false
 use_v8_context_snapshot = false
@@ -267,9 +268,7 @@ $desiredArgs = $gnArgs.Trim()
 if (Test-Path $argsPath) {
   $currentArgs = (Get-Content -Raw $argsPath).Trim()
   if ($currentArgs -ne $desiredArgs) {
-    Write-Host 'GN args changed; cleaning out directory'
-    Remove-Item -Recurse -Force $tmaOut
-    New-Item -ItemType Directory -Force -Path $tmaOut | Out-Null
+    Write-Host 'GN args changed; regenerating while keeping reusable build outputs'
   }
 }
 Set-Content -LiteralPath $argsPath -Value $gnArgs -Encoding ascii
