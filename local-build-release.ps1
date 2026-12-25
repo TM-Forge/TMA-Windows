@@ -29,7 +29,15 @@ if ($jobs -le 0) { $jobs = [Environment]::ProcessorCount }
 
 Write-Host "Building $appName with $jobs job(s)"
 & (Join-Path $scriptDir 'install_deps.ps1')
-& (Join-Path $scriptDir 'setup_chromium.ps1')
+$chromiumSrc = if ($env:CHROMIUM_SRC) { $env:CHROMIUM_SRC } else { Join-Path $HOME 'chromium\src' }
+$tmaOut = if ($env:TMA_OUT) { $env:TMA_OUT } else { Join-Path $chromiumSrc 'out\Default' }
+if ((Test-Path (Join-Path $chromiumSrc '.gn')) -and
+    (Test-Path (Join-Path $tmaOut 'args.gn')) -and
+    (Test-Path (Join-Path $tmaOut 'build.ninja'))) {
+  Write-Host 'Reusing existing Chromium checkout and build directory; skipping setup/sync'
+} else {
+  & (Join-Path $scriptDir 'setup_chromium.ps1')
+}
 & (Join-Path $scriptDir 'build_tma.ps1') -Jobs $jobs
 & (Join-Path $scriptDir 'package_tma.ps1')
 
