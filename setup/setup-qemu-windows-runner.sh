@@ -178,40 +178,18 @@ function Download([string]$name, [string]$dest) {
 try {
   Log 'setup: start'
   New-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem' -Name LongPathsEnabled -Value 1 -PropertyType DWord -Force | Out-Null
-  Set-ExecutionPolicy -Scope LocalMachine -ExecutionPolicy RemoteSigned -Force -ErrorAction SilentlyContinue
   Set-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\Terminal Server' -Name 'fDenyTSConnections' -Value 0 -ErrorAction SilentlyContinue
   Set-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp' -Name 'UserAuthentication' -Value 0 -ErrorAction SilentlyContinue
   Enable-NetFirewallRule -DisplayGroup 'Remote Desktop' -ErrorAction SilentlyContinue
 
-  Log 'setup: installing OpenSSH Server'
-  try {
-    Add-WindowsCapability -Online -Name OpenSSH.Server~~~~0.0.1.0 -ErrorAction Stop | Out-Null
-  } catch {
-    Log ('setup: capability failed: ' + $_)
-  }
-  $needZip = $false
-  $sshd = Get-Service sshd -ErrorAction SilentlyContinue
-  if (-not $sshd) {
-    $needZip = $true
-  } else {
-    try {
-      Set-Service sshd -StartupType Automatic
-      Start-Service sshd -ErrorAction Stop
-    } catch {
-      Log ('setup: capability sshd start failed: ' + $_)
-      $needZip = $true
-    }
-  }
-  if ($needZip) {
-    Log 'setup: installing Win32-OpenSSH zip'
-    Download 'OpenSSH-Win64.zip' 'C:\OpenSSH-Win64.zip'
-    if (Test-Path 'C:\OpenSSH-Win64') { Remove-Item -Recurse -Force 'C:\OpenSSH-Win64' -ErrorAction SilentlyContinue }
-    Expand-Archive -Path 'C:\OpenSSH-Win64.zip' -DestinationPath 'C:\' -Force
-    & powershell.exe -NoProfile -ExecutionPolicy Bypass -File 'C:\OpenSSH-Win64\install-sshd.ps1'
-    & icacls.exe 'C:\ProgramData\ssh' /inheritance:r /grant:r 'SYSTEM:(OI)(CI)F' 'Administrators:(OI)(CI)F' 'NT SERVICE\sshd:(OI)(CI)F' 2>$null | Out-Null
-    Set-Service sshd -StartupType Automatic
-    Start-Service sshd -ErrorAction SilentlyContinue
-  }
+  Log 'setup: installing Win32-OpenSSH zip'
+  Download 'OpenSSH-Win64.zip' 'C:\OpenSSH-Win64.zip'
+  if (Test-Path 'C:\OpenSSH-Win64') { Remove-Item -Recurse -Force 'C:\OpenSSH-Win64' -ErrorAction SilentlyContinue }
+  Expand-Archive -Path 'C:\OpenSSH-Win64.zip' -DestinationPath 'C:\' -Force
+  & powershell.exe -NoProfile -ExecutionPolicy Bypass -File 'C:\OpenSSH-Win64\install-sshd.ps1'
+  & icacls.exe 'C:\ProgramData\ssh' /inheritance:r /grant:r 'SYSTEM:(OI)(CI)F' 'Administrators:(OI)(CI)F' 'NT SERVICE\sshd:(OI)(CI)F' 2>$null | Out-Null
+  Set-Service sshd -StartupType Automatic
+  Start-Service sshd -ErrorAction SilentlyContinue
   Start-Sleep -Seconds 2
   try { Restart-Service sshd -Force -ErrorAction Stop; Start-Sleep -Seconds 2 } catch { Log ('setup: sshd restart failed: ' + $_) }
   Log ('setup: sshd status: ' + (Get-Service sshd).Status)
