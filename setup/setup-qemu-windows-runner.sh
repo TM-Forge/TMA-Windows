@@ -2,24 +2,22 @@
 # Owner: Time And Time Studio
 # Date: 2026-12-25 00:00 +0700
 #
-# One-shot Fedora setup for a Windows 11 VM in QEMU/KVM and a GitHub Actions
-# self-hosted runner registered to TM-Forge/TMA-Windows.
+# One-shot Fedora setup for a local Windows 11 VM in QEMU/KVM, used to build
+# and release TMA-Windows directly from the Windows machine (no GitHub Actions
+# runner is installed or registered).
 #
 # What it does:
 #   1. Installs the Fedora host prerequisites (QEMU, genisoimage, curl, ssh).
-#   2. Downloads Windows 11 Enterprise Evaluation, the actions runner, Git,
-#      Python, PowerShell 7, OpenSSH and Visual Studio Build Tools.
+#   2. Downloads Windows 11 Enterprise Evaluation, Git, Python, PowerShell 7,
+#      OpenSSH and Visual Studio Build Tools.
 #   3. Creates an unattended Windows install ISO (BIOS/MBR, LabConfig bypass,
 #      local admin account, QEMU user-network setup download).
-#   4. Boots QEMU in the background, waits for Windows and the first-logon
-#      setup script to finish, then registers and starts the runner service.
+#   4. Boots QEMU in the background and waits for Windows and the first-logon
+#      setup script to finish so SSH and all build tools are ready.
 #
 # Usage:
-#   RUNNER_TOKEN=<registration-token> ./setup/setup-qemu-windows-runner.sh
-#   ./setup/setup-qemu-windows-runner.sh --token <registration-token>
-#
-# The registration token is short-lived and can be copied from:
-#   https://github.com/TM-Forge/TMA-Windows/settings/actions/runners/new
+#   ./setup/setup-qemu-windows-runner.sh
+#   ./setup/setup-qemu-windows-runner.sh --dir <vm-dir> --cpus 12 --memory 20480
 #
 # Optional environment / flags:
 #   QEMU_WIN_DIR      VM directory (default: ~/TMWorks/qemu-windows-runner)
@@ -28,18 +26,16 @@
 #   QEMU_DISK_SIZE    qcow2 virtual size (default: 140G)
 #   QEMU_SSH_PORT     hostfwd SSH port (default: 2222)
 #   QEMU_HTTP_PORT    host HTTP staging port (default: 8080)
-#   RUNNER_VERSION    actions runner version (default: 2.339.1)
-#   --repo OWNER/REPO --name NAME --labels LABELS --force
+#   --dir PATH --cpus N --memory MiB --disk-size SIZE --ssh-port PORT
+#   --http-port PORT --force
 #
 # Requirements: Fedora host with KVM (/dev/kvm) and enough free disk space.
+# After the VM is ready, clone TMA-Windows inside Windows and run
+# `pwsh -File .\local-build-release.ps1` to build and publish with a hidden
+# GitHub token prompt.
 
 set -euo pipefail
 
-REPO="TM-Forge/TMA-Windows"
-RUNNER_NAME="qemu-windows"
-RUNNER_LABELS="windows-qemu"
-RUNNER_VERSION="${RUNNER_VERSION:-2.339.1}"
-RUNNER_TOKEN="${RUNNER_TOKEN:-}"
 VM_DIR="${QEMU_WIN_DIR:-$HOME/TMWorks/qemu-windows-runner}"
 CPUS="${QEMU_CPUS:-12}"
 MEMORY="${QEMU_MEMORY_MB:-20480}"
@@ -60,21 +56,16 @@ WINSDK_SETUP_URL="https://download.microsoft.com/download/46742ab5-6592-4968-a79
 
 die() { printf 'error: %s\n' "$*" >&2; exit 1; }
 log() { printf '==> %s\n' "$*"; }
-usage() { sed -n '2,34p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { awk 'NR == 1 { next } /^#/ { sub(/^# ?/, ""); print; next } { exit }' "$0"; }
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --repo) REPO="${2:?--repo needs OWNER/REPO}"; shift 2 ;;
-    --name) RUNNER_NAME="${2:?--name needs a value}"; shift 2 ;;
-    --labels) RUNNER_LABELS="${2:?--labels needs a value}"; shift 2 ;;
-    --token) RUNNER_TOKEN="${2:?--token needs a value}"; shift 2 ;;
     --dir) VM_DIR="${2:?--dir needs a path}"; shift 2 ;;
     --cpus) CPUS="${2:?--cpus needs a number}"; shift 2 ;;
     --memory) MEMORY="${2:?--memory needs MiB}"; shift 2 ;;
     --disk-size) DISK_SIZE="${2:?--disk-size needs a size}"; shift 2 ;;
     --ssh-port) SSH_PORT="${2:?--ssh-port needs a port}"; shift 2 ;;
     --http-port) HTTP_PORT="${2:?--http-port needs a port}"; shift 2 ;;
-    --runner-version) RUNNER_VERSION="${2:?--runner-version needs a version}"; shift 2 ;;
     --force) FORCE=1; shift ;;
     -h|--help) usage; exit 0 ;;
     *) die "unknown argument: $1 (use --help)" ;;
@@ -107,12 +98,6 @@ if [[ ! -r /dev/kvm || ! -w /dev/kvm ]]; then
   die "/dev/kvm is unavailable; KVM is required for a usable Windows VM"
 fi
 
-if [[ -z "$RUNNER_TOKEN" ]]; then
-  read -r -s -p "GitHub runner registration token for $REPO: " RUNNER_TOKEN
-  printf '\n'
-fi
-[[ -n "$RUNNER_TOKEN" ]] || die "runner registration token is required"
-[[ "$REPO" == */* ]] || die "--repo must be OWNER/REPO"
 [[ "$CPUS" =~ ^[1-9][0-9]*$ ]] || die "--cpus must be a positive integer"
 [[ "$MEMORY" =~ ^[1-9][0-9]*$ ]] || die "--memory must be a positive integer"
 [[ "$SSH_PORT" =~ ^[1-9][0-9]*$ ]] || die "--ssh-port must be a positive integer"
@@ -152,8 +137,6 @@ fetch "$PYTHON_URL" "python-3.11.9-amd64.exe"
 fetch "$PWSH_URL" "PowerShell-7.7.1-win-x64.zip"
 fetch "$VS_URL" "vs_buildtools.exe"
 fetch "$WINSDK_SETUP_URL" "winsdksetup.exe"
-fetch "https://github.com/actions/runner/releases/download/v${RUNNER_VERSION}/actions-runner-win-x64-${RUNNER_VERSION}.zip" \
-  "actions-runner-win-x64-${RUNNER_VERSION}.zip"
 
 if [[ ! -f "$VM_DIR/runner_key" ]]; then
   ssh-keygen -t ed25519 -N '' -f "$VM_DIR/runner_key" -C "tmos-qemu-runner" >/dev/null
@@ -321,15 +304,6 @@ try {
     Log 'setup: Windows SDK Debugging Tools installed'
   }
 
-  Log 'setup: extracting GitHub Actions runner'
-  New-Item -ItemType Directory -Force -Path 'C:\actions-runner' | Out-Null
-  if (-not (Test-Path 'C:\actions-runner\config.cmd')) {
-    Download 'actions-runner-win-x64-@RUNNER_VERSION@.zip' 'C:\actions-runner\runner.zip'
-    Expand-Archive -Path 'C:\actions-runner\runner.zip' -DestinationPath 'C:\actions-runner' -Force
-    Remove-Item -Force 'C:\actions-runner\runner.zip' -ErrorAction SilentlyContinue
-  }
-  try { Add-MpPreference -ExclusionPath 'C:\actions-runner' -ErrorAction SilentlyContinue } catch {}
-
   Log 'TOOLS_READY'
   Set-Content -Path 'C:\vm-ready.txt' -Value 'ready' -Encoding ASCII
 } catch {
@@ -339,14 +313,13 @@ try {
 Stop-Transcript
 PSEOF
 
-python3 - "$VM_DIR/setup.ps1" "$PUBKEY" "$HTTP_PORT" "$RUNNER_VERSION" <<'PY'
+python3 - "$VM_DIR/setup.ps1" "$PUBKEY" "$HTTP_PORT" <<'PY'
 import sys
 from pathlib import Path
 p = Path(sys.argv[1])
 s = p.read_text()
 s = s.replace('@PUBKEY@', sys.argv[2])
 s = s.replace('@HTTP_PORT@', sys.argv[3])
-s = s.replace('@RUNNER_VERSION@', sys.argv[4])
 p.write_text(s)
 PY
 
@@ -468,7 +441,7 @@ qemu-img create -f qcow2 "$VM_DIR/win11.qcow2" "$DISK_SIZE" >/dev/null
 rm -f "$VM_DIR/monitor.sock" "$VM_DIR/qemu.pid" "$VM_DIR/qemu.log"
 log "Starting Windows 11 installation in QEMU"
 qemu-system-x86_64 \
-  -name qemu-windows-runner \
+  -name qemu-windows \
   -machine pc,accel=kvm \
   -cpu host -smp "$CPUS" -m "$MEMORY" \
   -drive file="$VM_DIR/win11.qcow2",format=qcow2,if=ide,index=0,media=disk,cache=writeback \
@@ -506,15 +479,9 @@ for ((i = 1; i <= 480; i++)); do
 done
 ((ready == 1)) || die "timed out waiting for Windows setup; inspect $VM_DIR/qemu.log and C:\\setup.log via SSH/VNC"
 
-SERVICE_NAME="actions.runner.${REPO//\//-}.${RUNNER_NAME}"
-log "Registering GitHub Actions runner $RUNNER_NAME for $REPO"
-ssh "${SSH_OPTS[@]}" runner@127.0.0.1 \
-  "cmd /c if exist C:\\actions-runner\\.runner (echo already-configured) else C:\\actions-runner\\config.cmd --unattended --url https://github.com/$REPO --token $RUNNER_TOKEN --name $RUNNER_NAME --labels $RUNNER_LABELS --work _work --runasservice"
-ssh "${SSH_OPTS[@]}" runner@127.0.0.1 "cmd /c sc query $SERVICE_NAME" || true
-
 log "Done."
 printf '  VM directory : %s\n' "$VM_DIR"
 printf '  SSH          : ssh -i %s -p %s runner@127.0.0.1\n' "$VM_DIR/runner_key" "$SSH_PORT"
 printf '  VNC          : 127.0.0.1:%s\n' "$((5900 + VNC_DISPLAY))"
 printf '  Windows user : runner / TmosRunner2026!\n'
-printf '  Workflow     : runs-on: %s\n' "${RUNNER_LABELS%%,*}"
+printf '  Next         : clone TMA-Windows in Windows and run local-build-release.ps1\n' 
