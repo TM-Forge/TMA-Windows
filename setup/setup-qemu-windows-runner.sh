@@ -56,6 +56,7 @@ GIT_URL="https://github.com/git-for-windows/git/releases/download/v2.56.1.window
 PYTHON_URL="https://www.python.org/ftp/python/3.11.9/python-3.11.9-amd64.exe"
 PWSH_URL="https://github.com/PowerShell/PowerShell/releases/download/v7.7.1/PowerShell-7.7.1-win-x64.zip"
 VS_URL="https://aka.ms/vs/17/release/vs_buildtools.exe"
+WINSDK_SETUP_URL="https://download.microsoft.com/download/46742ab5-6592-4968-a793-129e7f3bc55a/KIT_BUNDLE_WINDOWSSDK_MEDIACREATION/winsdksetup.exe"
 
 die() { printf 'error: %s\n' "$*" >&2; exit 1; }
 log() { printf '==> %s\n' "$*"; }
@@ -150,6 +151,7 @@ fetch "$GIT_URL" "Git-2.56.1.2-64-bit.exe"
 fetch "$PYTHON_URL" "python-3.11.9-amd64.exe"
 fetch "$PWSH_URL" "PowerShell-7.7.1-win-x64.zip"
 fetch "$VS_URL" "vs_buildtools.exe"
+fetch "$WINSDK_SETUP_URL" "winsdksetup.exe"
 fetch "https://github.com/actions/runner/releases/download/v${RUNNER_VERSION}/actions-runner-win-x64-${RUNNER_VERSION}.zip" \
   "actions-runner-win-x64-${RUNNER_VERSION}.zip"
 
@@ -308,6 +310,15 @@ try {
     [Environment]::SetEnvironmentVariable('vs2022_install', $vsPath, 'Machine')
     $env:vs2022_install = $vsPath
     Log "setup: vs2022_install=$vsPath"
+  }
+
+  $dbgHelp = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits\10\Debuggers\x64\dbghelp.dll'
+  if (-not (Test-Path $dbgHelp)) {
+    Log 'setup: installing Windows SDK Debugging Tools'
+    Download 'winsdksetup.exe' 'C:\winsdksetup.exe'
+    $p = Start-Process -FilePath 'C:\winsdksetup.exe' -ArgumentList '/features','OptionId.WindowsDesktopDebuggers','/quiet','/norestart' -Wait -PassThru
+    if ($p.ExitCode -ne 0) { throw "Windows SDK Debugging Tools install failed: $($p.ExitCode)" }
+    Log 'setup: Windows SDK Debugging Tools installed'
   }
 
   Log 'setup: extracting GitHub Actions runner'

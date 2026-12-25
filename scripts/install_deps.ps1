@@ -5,4 +5,8 @@ foreach ($tool in @('git', 'python')) {
     throw "required tool missing: $tool"
   }
 }
+$dbgHelp = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits\10\Debuggers\x64\dbghelp.dll'
+if (-not (Test-Path $dbgHelp)) {
+  throw "Windows SDK Debugging Tools missing (expected $dbgHelp); install OptionId.WindowsDesktopDebuggers"
+}
 Write-Host 'TMA-Windows build prerequisites are ready.'
