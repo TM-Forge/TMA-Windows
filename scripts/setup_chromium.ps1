@@ -161,14 +161,16 @@ use_siso = false
 is_debug = false
 symbol_level = 0
 blink_symbol_level = 0
-# Avoid ThinLTO/official build overhead so the Windows build fits CI limits.
-is_official_build = false
-use_thin_lto = false
+# Official release optimization: PGO + ThinLTO + profile-guided code layout.
+is_official_build = true
+use_thin_lto = true
 optimize_for_size = false
-chrome_pgo_phase = 0
+chrome_pgo_phase = 2
+enable_call_graph_profile_sort = true
 target_os = "win"
 target_cpu = "x64"
 is_cfi = false
+use_cfi_icall = false
 dcheck_always_on = false
 v8_dcheck_always_on = false
 enable_expensive_dchecks = false
@@ -260,6 +262,17 @@ tma_version = "$version"
 tma_chromium_version = "$chromiumTag"
 "@
 & (Join-Path $scriptDir 'uncompressed_resources.ps1') -ChromiumSrc $chromiumSrc
+$env:PATH = "$depotTools;$env:PATH"
+Write-Host 'Ensuring Chromium PGO profile and V8 builtins profile'
+$pgoTxt = Join-Path $chromiumSrc 'chrome\build\win64.pgo.txt'
+$pgoName = (Get-Content -Raw -LiteralPath $pgoTxt).Trim()
+$pgoProfile = Join-Path $chromiumSrc "chrome\build\pgo_profiles\$pgoName"
+if (-not (Test-Path -LiteralPath $pgoProfile) -or (Get-Item -LiteralPath $pgoProfile).Length -le 0) {
+  & python (Join-Path $chromiumSrc 'tools\update_pgo_profiles.py') --target=win64 update --gs-url-base=chromium-optimization-profiles/pgo_profiles
+  if ($LASTEXITCODE -ne 0) { throw 'PGO profile download failed' }
+}
+& python (Join-Path $chromiumSrc 'v8\tools\builtins-pgo\download_profiles.py') download --depot-tools $depotTools --check-v8-revision --quiet
+if ($LASTEXITCODE -ne 0) { throw 'V8 builtins PGO profile download failed' }
 New-Item -ItemType Directory -Force -Path $tmaOut | Out-Null
 $argsPath = Join-Path $tmaOut 'args.gn'
 $desiredArgs = $gnArgs.Trim()
