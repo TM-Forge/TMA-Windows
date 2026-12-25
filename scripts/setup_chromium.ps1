@@ -159,6 +159,11 @@ if (-not $shellText.Contains('browser/shell_file_select_helper.cc')) {
   Set-Content -LiteralPath $shellBuild -Value $shellText -NoNewline
 }
 
+# Keep the Windows feature pruning aligned with App/TMA/scripts/setup_chromium.sh.
+# Linux-only platform args (Ozone Wayland, GTK/GLib, PipeWire, ALSA, Qt, CUPS,
+# Linux installer) are intentionally omitted. enable_library_cdms stays at the
+# Windows default: media/cdm/BUILD.gn on Windows unconditionally depends on
+# :cdm_paths, which is only generated when enable_library_cdms is true.
 $gnArgs = @"
 use_remoteexec = false
 use_siso = false
@@ -172,19 +177,103 @@ optimize_for_size = false
 chrome_pgo_phase = 0
 target_os = "win"
 target_cpu = "x64"
-enable_library_cdms = false
+is_cfi = false
+dcheck_always_on = false
+v8_dcheck_always_on = false
+enable_expensive_dchecks = false
+partition_alloc_dcheck_always_on = false
+allow_avx512 = false
+enable_remoting = false
+enable_chromoting_crashpad = false
+enable_reporting = false
+enable_media_remoting = false
+enable_media_remoting_rpc = false
+enable_vr = false
+enable_openxr = false
+enable_hosted_apps = false
+enable_session_service = false
+enable_paint_preview = false
+enable_screen_ai_browsertests = false
+enable_browser_speech_service = false
+enable_message_center = false
+enable_chrome_notifications = false
 enable_widevine = false
+enable_av1_decoder = false
+enable_dav1d_decoder = false
+enable_libaom = false
+enable_jxl_decoder = false
+enable_gwp_asan = false
+enable_pseudolocales = false
+enable_nocompile_tests = false
+enable_perfetto_unittests = false
+media_use_libvpx = false
+enable_disk_cache_sql_backend = false
+disable_brotli_filter = false
+enable_hls_demuxer = false
+enable_mse_mpeg2ts_stream_parser = false
+enable_media_drm_storage = false
+enable_cdm_storage_id = false
+enable_offline_pages = false
+enable_hangout_services_extension = false
+enable_rlz = false
+enable_cardboard = false
+enable_cast_receiver = false
 proprietary_codecs = true
 ffmpeg_branding = "Chrome"
 media_use_ffmpeg = true
-enable_remoting = false
-enable_reporting = false
+angle_enable_wgpu = false
+angle_enable_vulkan_validation_layers = false
+angle_enable_perfetto = false
+angle_debug_layers_enabled = false
+angle_assert_always_on = false
+swiftshader_enable_astc = false
+use_on_device_model_service = false
+enable_constraints = false
+webnn_use_litert = false
+build_tflite_with_xnnpack = false
+enable_compute_pressure = false
+devtools_bundle = false
+optimize_webui = false
+rtc_enable_sctp = false
+rtc_include_dav1d_in_internal_decoder_factory = false
+chrome_wide_echo_cancellation_supported = false
+media_use_iamf_tools = false
+enable_vrp_flags = false
+tint_build_msl_writer = false
+tint_build_hlsl_writer = false
+v8_enable_temporal_support = false
+v8_use_perfetto = false
+use_v8_context_snapshot = false
+enable_trace_logging = false
+optional_trace_events_enabled = false
+enable_perfetto_zlib = false
+enable_perfetto_re2 = false
+enable_perfetto_system_consumer = false
+enable_perfetto_grpc = false
+enable_perfetto_x64_cpu_opt = false
+enterprise_proxy = false
+enable_device_bound_sessions = false
+include_transport_security_state_preload_list = false
+enable_oop_printing = false
+use_clang_modules = false
+disable_fieldtrial_testing_config = false
 tma_version = "$version"
 tma_chromium_version = "$chromiumTag"
 "@
 New-Item -ItemType Directory -Force -Path $tmaOut | Out-Null
+$argsPath = Join-Path $tmaOut 'args.gn'
+$desiredArgs = $gnArgs.Trim()
+if (Test-Path $argsPath) {
+  $currentArgs = (Get-Content -Raw $argsPath).Trim()
+  if ($currentArgs -ne $desiredArgs) {
+    Write-Host 'GN args changed; cleaning out directory'
+    Remove-Item -Recurse -Force $tmaOut
+    New-Item -ItemType Directory -Force -Path $tmaOut | Out-Null
+  }
+}
+Set-Content -LiteralPath $argsPath -Value $gnArgs -Encoding ascii
 Push-Location $chromiumSrc
-& (Join-Path $depotTools 'gn.bat') gen $tmaOut "--args=$gnArgs"
+& (Join-Path $depotTools 'gn.bat') gen $tmaOut
 if ($LASTEXITCODE -ne 0) { throw 'gn gen failed' }
 Pop-Location
 Write-Host "TMA-Windows Chromium setup complete: $tmaOut"
