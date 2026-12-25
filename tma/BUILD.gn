@@ -54,8 +54,6 @@ source_set("tma_shell") {
     "browser/tma_network_allowlist.h",
     "browser/tma_platform_delegate.cc",
     "browser/tma_platform_delegate.h",
-    "browser/tma_spotify_login_filter.cc",
-    "browser/tma_spotify_login_filter.h",
     "browser/tma_view.cc",
     "browser/tma_view.h",
     "browser/tma_widget_delegate.cc",
@@ -71,7 +69,6 @@ source_set("tma_shell") {
 
   deps = [
     "//base",
-    "//components/cdm/renderer",
     "//components/viz/common",
     "//components/viz/common/resources:shared_image_format",
     "//content/public/app",

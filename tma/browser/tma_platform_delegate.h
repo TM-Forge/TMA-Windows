@@ -11,7 +11,6 @@
 #include "base/memory/raw_ptr.h"
 #include "content/shell/browser/shell_platform_delegate.h"
 #include "tma/browser/tma_fullscreen.h"
-#include "tma/browser/tma_spotify_login_filter.h"
 #include "ui/gfx/geometry/rect.h"
 #include "ui/gfx/geometry/size.h"
 #include "ui/gfx/native_ui_types.h"
@@ -65,7 +64,6 @@ class TmaPlatformDelegate : public content::ShellPlatformDelegate {
     std::unique_ptr<views::WidgetDelegate> widget_delegate;
     raw_ptr<views::Widget> window_widget = nullptr;
     std::unique_ptr<TmaFullscreenObserver> fullscreen_observer;
-    std::unique_ptr<TmaSpotifyLoginFilter> spotify_login_filter;
   };
 
   struct TmaPlatformData;

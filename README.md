@@ -14,7 +14,6 @@ TMA-Windows เป็นโปรเจกต์แยกสำหรับ Wind
 - ปลุกหน้าต่างที่เปิดอยู่ด้วย `--activate` ผ่าน named pipe `\\.\pipe\TMOS-TMA-<app-id>-activate`
 - ล็อก single instance ด้วย Windows named mutex
 - โลโก้/สี/ปุ่ม caption และ fullscreen (F11) แบบเดียวกับ TMA
-- รองรับ Widevine CDM ผ่าน `WidevineCdm\...\win_x64\libwidevinecdm.dll` เมื่อมีไฟล์แนบ
 
 ## ความต้องการ
 
@@ -69,7 +68,7 @@ build ทั้งหมดทำบน GitHub Actions เท่านั้น 
 - `tma.exe`
 - `content_shell.pak`, `icudtl.dat`, `snapshot_blob.bin`, `v8_context_snapshot.bin`
 - DLL ของ ANGLE/Vulkan ที่มีใน build (`libEGL.dll`, `libGLESv2.dll`, `d3dcompiler_47.dll`, `vulkan-1.dll`)
-- `locales/` และ `WidevineCdm/` เมื่อมี
+- `locales/` เมื่อมี
 - `APP_VERSION`, `LICENSE`
 
 ## การตั้งค่า

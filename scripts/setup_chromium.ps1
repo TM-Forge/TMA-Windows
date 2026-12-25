@@ -139,16 +139,6 @@ group("tma_hook") {
   Add-Content -LiteralPath $rootBuild -Value $hook -NoNewline
 }
 
-# Grant //tma/* visibility to the CDM renderer component.
-$cdmBuild = Join-Path $chromiumSrc 'components\cdm\renderer\BUILD.gn'
-if (Test-Path $cdmBuild) {
-  $cdmText = Get-Content -Raw $cdmBuild
-  if (-not $cdmText.Contains('    "//tma/*",')) {
-    $cdmText = $cdmText -replace '  visibility = \[\r?\n', "  visibility = [`n    `"//tma/*`",`n"
-    Set-Content -LiteralPath $cdmBuild -Value $cdmText -NoNewline
-  }
-}
-
 # Compile ShellFileSelectHelper on Windows for file inputs.
 $shellBuild = Join-Path $chromiumSrc 'content\shell\BUILD.gn'
 $shellText = Get-Content -Raw $shellBuild

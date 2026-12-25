@@ -17,11 +17,11 @@ Copy-Item -Force $exe (Join-Path $stage "$appName.exe")
 
 foreach ($name in @('content_shell.pak', 'icudtl.dat', 'snapshot_blob.bin', 'v8_context_snapshot.bin',
                     'd3dcompiler_47.dll', 'libEGL.dll', 'libGLESv2.dll', 'vk_swiftshader.dll',
-                    'vk_swiftshader_icd.json', 'vulkan-1.dll', 'manifest.json', 'libwidevinecdm.dll')) {
+                    'vk_swiftshader_icd.json', 'vulkan-1.dll')) {
   $source = Join-Path $tmaOut $name
   if (Test-Path $source) { Copy-Item -Force $source (Join-Path $stage $name) }
 }
-foreach ($dir in @('locales', 'WidevineCdm')) {
+foreach ($dir in @('locales')) {
   $source = Join-Path $tmaOut $dir
   if (Test-Path $source) { Copy-Item -Recurse -Force $source (Join-Path $stage $dir) }
 }

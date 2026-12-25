@@ -102,8 +102,6 @@ void TmaPlatformDelegate::SetContents(content::Shell* shell) {
   widget->Show();
   shell_data.fullscreen_observer =
       std::make_unique<TmaFullscreenObserver>(shell->web_contents(), widget);
-  shell_data.spotify_login_filter =
-      std::make_unique<TmaSpotifyLoginFilter>(shell->web_contents());
 }
 
 void TmaPlatformDelegate::ResizeWebContent(content::Shell* shell,
@@ -134,7 +132,6 @@ bool TmaPlatformDelegate::DestroyShell(content::Shell* shell) {
   }
   TmaShellData& shell_data = GetShellData(shell);
   shell_data.fullscreen_observer.reset();
-  shell_data.spotify_login_filter.reset();
   shell_data.window_widget->CloseNow();
   if (closing_main && !content::Shell::windows().empty()) {
     base::SingleThreadTaskRunner::GetCurrentDefault()->PostTask(
