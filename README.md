@@ -17,10 +17,10 @@ TMA-Windows เป็นโปรเจกต์แยกสำหรับ Wind
 
 ## ความต้องการ
 
-- Windows 10/11 x64
+- Windows 10/11 x64 (เครื่องจริงหรือ Windows VM) สำหรับ build
 - Visual Studio 2022 พร้อม C++ desktop workload และ Windows SDK
-- Python 3 และ Git
-- GitHub Actions self-hosted Windows runner (`windows-qemu`) สำหรับ build/release
+- Windows SDK Debugging Tools (`dbghelp.dll`)
+- Python 3, Git และ PowerShell 7
 
 ## วิธีรัน
 
@@ -31,35 +31,21 @@ TMA-Windows เป็นโปรเจกต์แยกสำหรับ Wind
 .\scripts\run_tma.ps1 --activate
 ```
 
-## build บน GitHub
+## build และ release ในเครื่อง (Windows)
 
-build ทั้งหมดทำบน GitHub Actions เท่านั้น โดยรันบน self-hosted runner `windows-qemu` ซึ่งเป็น Windows 11 VM บน QEMU/KVM
+repo นี้ไม่ใช้ GitHub Actions build แล้ว — build และปล่อย release จากเครื่อง Windows จริงโดยตรง
 
-- repository: `https://github.com/TM-Forge/TMA-Windows`
-- workflow: `.github/workflows/build-release.yml`
-- trigger: `workflow_dispatch` (สั่ง build เองผ่าน GitHub Actions)
-- asset ที่ได้: `tma-windows-<version>.zip` พร้อม `.sha256`
+หลัง clone repo นี้มา สามารถรันใน PowerShell 7:
 
-### เตรียม QEMU Windows runner ครั้งเดียว
-
-บนเครื่อง Fedora ที่มี KVM และพื้นที่ว่างพอ (อย่างน้อย ~80 GB) รัน:
-
-```bash
-./setup/setup-qemu-windows-runner.sh --token <runner-registration-token>
+```powershell
+pwsh -File .\local-build-release.ps1
 ```
 
-สคริปต์จะติดตั้ง QEMU, ดาวน์โหลด Windows 11 Enterprise Evaluation, สร้าง ISO สำหรับติดตั้งแบบ unattended (BIOS/MBR), ติดตั้ง Git/Python/PowerShell 7/Visual Studio Build Tools/Windows SDK และ GitHub Actions runner ลงทะเบียนให้ repo นี้ พร้อม start service ให้อัตโนมัติ
+สคริปต์จะตรวจและติดตั้ง prerequisite, pin Chromium + graft `//tma`, build `tma.exe`, แพ็ก `tma-windows-<version>.zip` และ `.sha256` จากนั้นจะถาม GitHub token แบบ hidden input (`Read-Host -AsSecureString`) เพื่อสร้าง/อัปเดต release และอัปโหลด asset ขึ้น `TM-Forge/TMA-Windows` ให้อัตโนมัติ (token ไม่ถูกเก็บใน repo)
 
-- token สร้างได้จาก `https://github.com/TM-Forge/TMA-Windows/settings/actions/runners/new`
-- ค่าเริ่มต้น: VM อยู่ที่ `~/TMWorks/qemu-windows-runner`, SSH `127.0.0.1:2222`, VNC `127.0.0.1:5901`
-- ดูตัวเลือกเพิ่มเติม: `./setup/setup-qemu-windows-runner.sh --help`
-
-ขั้นตอนใน workflow:
-1. ติดตั้ง Python และ depot_tools
-2. รัน `scripts/setup_chromium.ps1` เพื่อ pin Chromium และ graft `//tma`
-3. รัน `scripts/build_tma.ps1` เพื่อ build target `tma`
-4. รัน `scripts/package_tma.ps1` เพื่อแพ็ก `tma.exe` และ runtime files เป็น ZIP
-5. สร้าง GitHub Release
+- asset ที่ได้: `tma-windows-<version>.zip` พร้อม `.sha256`
+- build output อยู่ที่ `.tmos-local\output\apps\TMA-Windows\`
+- กำหนดจำนวน job ได้ด้วย `$env:JOBS` (ค่าเริ่มต้นคือจำนวน logical processor)
 
 ## asset ของ release
 

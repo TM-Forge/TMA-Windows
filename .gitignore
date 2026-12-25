@@ -8,3 +8,4 @@ release/
 *.suo
 .vs/
 .tmos-cache/
+.tmos-local/

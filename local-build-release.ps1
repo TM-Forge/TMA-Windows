@@ -1,0 +1,104 @@
+# Build TMA-Windows on this Windows machine and publish the result as a
+# TM-Forge GitHub release. The GitHub token is requested at runtime with hidden
+# input and is never stored in the repository.
+$ErrorActionPreference = 'Stop'
+
+$githubOrg = 'TM-Forge'
+$githubRepo = 'TMA-Windows'
+$appName = 'TMA-Windows'
+$scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
+$projectRoot = Split-Path -Parent $scriptDir
+Set-Location $projectRoot
+
+$version = (Get-Content -Raw (Join-Path $projectRoot 'APP_VERSION')).Trim()
+if (-not $version) { throw 'APP_VERSION is empty' }
+
+if (-not $env:TMOS_SOURCE_ROOT) { $env:TMOS_SOURCE_ROOT = $projectRoot }
+if (-not $env:TMOS_APP_OUTPUT_ROOT) {
+  $env:TMOS_APP_OUTPUT_ROOT = Join-Path $projectRoot '.tmos-local\output\apps'
+}
+New-Item -ItemType Directory -Force -Path $env:TMOS_APP_OUTPUT_ROOT | Out-Null
+
+$jobs = 0
+if ($env:JOBS) {
+  if (-not [int]::TryParse($env:JOBS, [ref]$jobs) -or $jobs -le 0) {
+    throw 'JOBS must be a positive integer'
+  }
+}
+if ($jobs -le 0) { $jobs = [Environment]::ProcessorCount }
+
+Write-Host "Building $appName with $jobs job(s)"
+& (Join-Path $scriptDir 'install_deps.ps1')
+& (Join-Path $scriptDir 'setup_chromium.ps1')
+& (Join-Path $scriptDir 'build_tma.ps1') -Jobs $jobs
+& (Join-Path $scriptDir 'package_tma.ps1')
+
+$distRoot = Join-Path $env:TMOS_APP_OUTPUT_ROOT 'TMA-Windows'
+$zip = Join-Path $distRoot "tma-windows-$version.zip"
+$sha = "${zip}.sha256"
+if (-not (Test-Path $zip)) { throw "release asset missing: $zip" }
+if (-not (Test-Path $sha)) { throw "release checksum missing: $sha" }
+
+$token = ''
+while (-not $token) {
+  $secure = Read-Host "GitHub token (hidden input) for $githubOrg/$githubRepo release" -AsSecureString
+  if ($null -eq $secure) { continue }
+  $bstr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
+  try {
+    $token = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($bstr)
+  } finally {
+    [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr)
+  }
+  if (-not $token) { Write-Host 'A GitHub token is required.' }
+}
+
+$api = "https://api.github.com/repos/$githubOrg/$githubRepo"
+$uploadApi = "https://uploads.github.com/repos/$githubOrg/$githubRepo"
+$tag = "v$version"
+$headers = @{
+  Authorization = "Bearer $token"
+  Accept = 'application/vnd.github+json'
+  'User-Agent' = 'TMOS-local-release'
+  'X-GitHub-Api-Version' = '2022-11-28'
+}
+
+$release = $null
+try {
+  $release = Invoke-RestMethod -Method Get -Uri "$api/releases/tags/$tag" -Headers $headers
+} catch {
+  $status = $null
+  if ($_.Exception.Response -and $_.Exception.Response.StatusCode) {
+    $status = [int]$_.Exception.Response.StatusCode
+  }
+  if ($status -ne 404) { throw }
+}
+
+if (-not $release) {
+  $payload = @{
+    tag_name = $tag
+    name = "$appName $version"
+    generate_release_notes = $true
+  } | ConvertTo-Json
+  $release = Invoke-RestMethod -Method Post -Uri "$api/releases" -Headers $headers `
+    -ContentType 'application/json' -Body $payload
+}
+$releaseId = $release.id
+if (-not $releaseId) { throw 'release id is missing' }
+
+Write-Host "Uploading release assets to $githubOrg/$githubRepo@$tag"
+foreach ($file in @($zip, $sha)) {
+  $name = Split-Path -Leaf $file
+  if (-not (Test-Path $file) -or (Get-Item $file).Length -le 0) {
+    throw "release file missing or empty: $file"
+  }
+  $assets = @(Invoke-RestMethod -Method Get -Uri "$api/releases/$releaseId/assets" -Headers $headers)
+  $existing = $assets | Where-Object { $_.name -eq $name } | Select-Object -First 1
+  if ($existing) {
+    Invoke-RestMethod -Method Delete -Uri "$api/releases/assets/$($existing.id)" -Headers $headers | Out-Null
+  }
+  $encoded = [uri]::EscapeDataString($name)
+  Invoke-WebRequest -Method Post -Uri "$uploadApi/releases/$releaseId/assets?name=$encoded" `
+    -Headers $headers -ContentType 'application/octet-stream' -InFile $file -UseBasicParsing | Out-Null
+}
+
+Write-Host "Release published: https://github.com/$githubOrg/$githubRepo/releases/tag/$tag"
