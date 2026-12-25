@@ -46,14 +46,14 @@ build ทั้งหมดทำบน GitHub Actions เท่านั้น 
 บนเครื่อง Fedora ที่มี KVM และพื้นที่ว่างพอ (อย่างน้อย ~80 GB) รัน:
 
 ```bash
-./scripts/setup-qemu-windows-runner.sh --token <runner-registration-token>
+./setup/setup-qemu-windows-runner.sh --token <runner-registration-token>
 ```
 
 สคริปต์จะติดตั้ง QEMU, ดาวน์โหลด Windows 11 Enterprise Evaluation, สร้าง ISO สำหรับติดตั้งแบบ unattended (BIOS/MBR), ติดตั้ง Git/Python/PowerShell 7/Visual Studio Build Tools/Windows SDK และ GitHub Actions runner ลงทะเบียนให้ repo นี้ พร้อม start service ให้อัตโนมัติ
 
 - token สร้างได้จาก `https://github.com/TM-Forge/TMA-Windows/settings/actions/runners/new`
 - ค่าเริ่มต้น: VM อยู่ที่ `~/TMWorks/qemu-windows-runner`, SSH `127.0.0.1:2222`, VNC `127.0.0.1:5901`
-- ดูตัวเลือกเพิ่มเติม: `./scripts/setup-qemu-windows-runner.sh --help`
+- ดูตัวเลือกเพิ่มเติม: `./setup/setup-qemu-windows-runner.sh --help`
 
 ขั้นตอนใน workflow:
 1. ติดตั้ง Python และ depot_tools

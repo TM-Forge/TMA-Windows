@@ -15,8 +15,8 @@
 #      setup script to finish, then registers and starts the runner service.
 #
 # Usage:
-#   RUNNER_TOKEN=<registration-token> ./scripts/setup-qemu-windows-runner.sh
-#   ./scripts/setup-qemu-windows-runner.sh --token <registration-token>
+#   RUNNER_TOKEN=<registration-token> ./setup/setup-qemu-windows-runner.sh
+#   ./setup/setup-qemu-windows-runner.sh --token <registration-token>
 #
 # The registration token is short-lived and can be copied from:
 #   https://github.com/TM-Forge/TMA-Windows/settings/actions/runners/new
