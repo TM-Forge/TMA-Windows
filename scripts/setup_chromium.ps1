@@ -212,6 +212,8 @@ enable_cast_receiver = false
 proprietary_codecs = true
 ffmpeg_branding = "Chrome"
 media_use_ffmpeg = true
+# Match TMA-Linux: keep FFmpeg for audio/demux, drop software video decoders.
+enable_ffmpeg_video_decoders = false
 angle_enable_wgpu = false
 angle_enable_vulkan_validation_layers = false
 angle_enable_perfetto = false
