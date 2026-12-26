@@ -139,16 +139,16 @@ group("tma_hook") {
   Add-Content -LiteralPath $rootBuild -Value $hook -NoNewline
 }
 
-# Compile ShellFileSelectHelper on Windows for file inputs.
+# Compile ShellFileSelectHelper on Windows for file inputs. Remove any stale
+# insertion from platform-specific source lists and put it in the common list.
 $shellBuild = Join-Path $chromiumSrc 'content\shell\BUILD.gn'
 $shellText = Get-Content -Raw $shellBuild
-if (-not $shellText.Contains('browser/shell_file_select_helper.cc')) {
-  $anchor = '    "browser/shell_platform_delegate.h",'
-  if (-not $shellText.Contains($anchor)) { throw 'ShellFileSelectHelper anchor missing' }
-  $insert = "    `"browser/shell_file_select_helper.cc`",`n    `"browser/shell_file_select_helper.h`",`n"
-  $shellText = $shellText.Replace($anchor, $insert + $anchor)
-  Set-Content -LiteralPath $shellBuild -Value $shellText -NoNewline
-}
+$shellText = [regex]::Replace($shellText, '(?m)^\s*"browser/shell_file_select_helper\.(?:cc|h)",\r?\n', '')
+$anchor = '    "browser/shell_platform_delegate.h",'
+if (-not $shellText.Contains($anchor)) { throw 'ShellFileSelectHelper anchor missing' }
+$insert = "    `"browser/shell_file_select_helper.cc`",`n    `"browser/shell_file_select_helper.h`",`n"
+$shellText = $shellText.Replace($anchor, $insert + $anchor)
+Set-Content -LiteralPath $shellBuild -Value $shellText -NoNewline
 
 # session_event.cc is always compiled but references SessionError's out-of-line
 # constructor/destructor. Compile session_error.cc unconditionally too, so
