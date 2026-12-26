@@ -7,7 +7,6 @@
 #include <windows.h>
 #include <shellapi.h>
 
-#include <cstdio>
 #include <span>
 #include <string>
 #include <string_view>
@@ -29,6 +28,14 @@ namespace {
 
 using Args = std::span<const char* const>;
 
+void WriteText(DWORD std_handle, std::string_view text) {
+  HANDLE handle = GetStdHandle(std_handle);
+  if (handle == nullptr || handle == INVALID_HANDLE_VALUE) return;
+  DWORD written = 0;
+  ::WriteFile(handle, text.data(), static_cast<DWORD>(text.size()), &written,
+              nullptr);
+}
+
 bool LaunchedByChromium(Args args) {
   for (const char* const arg : args) {
     if (std::string_view(arg).starts_with("--type=")) {
@@ -44,11 +51,15 @@ bool PrintVersion(Args args) {
   }
   const std::string_view arg(args.front());
   if (arg == "--version") {
-    std::printf("%s %s\n", TMA_APP_NAME, TMA_VERSION);
+    const std::string line =
+        std::string(TMA_APP_NAME) + " " + TMA_VERSION + "\n";
+    WriteText(STD_OUTPUT_HANDLE, line);
     return true;
   }
   if (arg == "--version-browser") {
-    std::printf("Chromium %s\n", TMA_CHROMIUM_VERSION);
+    const std::string line =
+        std::string("Chromium ") + TMA_CHROMIUM_VERSION + "\n";
+    WriteText(STD_OUTPUT_HANDLE, line);
     return true;
   }
   return false;
@@ -116,17 +127,23 @@ void RefuseArguments(Args args) {
     first = false;
     joined += arg;
   }
-  std::fprintf(stderr,
-               "error: TMA refused '%s'.\n"
-               "       Every option must start with '--'.\n"
-               "       Accepted: --version, --version-browser, --activate,\n"
-               "       --open-url URL, --app-id ID, --size WxH.\n",
-               joined.c_str());
+  std::string message = "error: TMA refused '";
+  message += joined;
+  message +=
+      "'.\n"
+      "       Every option must start with '--'.\n"
+      "       Accepted: --version, --version-browser, --activate,\n"
+      "       --open-url URL, --app-id ID, --size WxH.\n";
+  WriteText(STD_ERROR_HANDLE, message);
 }
 
-void PrintValueError(const char* label, std::string_view value) {
-  const std::string text(value);
-  std::fprintf(stderr, "error: %s: %s\n", label, text.c_str());
+void PrintValueError(std::string_view label, std::string_view value) {
+  std::string message = "error: ";
+  message.append(label);
+  message.append(": ");
+  message.append(value);
+  message.push_back('\n');
+  WriteText(STD_ERROR_HANDLE, message);
 }
 
 bool ActivateExistingInstance() {
@@ -227,7 +244,7 @@ int RunTma(int argc, const char** argv, HINSTANCE instance) {
   if (is_browser) {
     bool missing = false;
     if (app_id.empty()) {
-      std::fprintf(stderr, "error: TMA requires --app-id ID\n");
+      WriteText(STD_ERROR_HANDLE, "error: TMA requires --app-id ID\n");
       missing = true;
     } else {
       tma::SetRuntimeAppId(app_id);
@@ -236,7 +253,7 @@ int RunTma(int argc, const char** argv, HINSTANCE instance) {
       if (ActivateExistingInstance()) return 0;
     }
     if (width <= 0 || height <= 0) {
-      std::fprintf(stderr, "error: TMA requires --size WxH\n");
+      WriteText(STD_ERROR_HANDLE, "error: TMA requires --size WxH\n");
       missing = true;
     }
     if (url.empty()) {
@@ -245,7 +262,7 @@ int RunTma(int argc, const char** argv, HINSTANCE instance) {
         if (!embedded.empty()) url.assign(embedded);
       }
       if (url.empty()) {
-        std::fprintf(stderr, "error: TMA requires --open-url URL\n");
+        WriteText(STD_ERROR_HANDLE, "error: TMA requires --open-url URL\n");
         missing = true;
       }
     }
