@@ -64,12 +64,6 @@ std::string PercentDecode(std::string_view value) {
   return out;
 }
 
-std::string LowerAscii(std::string value) {
-  std::transform(value.begin(), value.end(), value.begin(),
-                 [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-  return value;
-}
-
 const char* ContentTypeFor(const std::wstring& path) {
   const size_t dot = path.find_last_of(L'.');
   if (dot == std::wstring::npos) return "application/octet-stream";
