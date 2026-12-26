@@ -35,6 +35,13 @@ class TmaContentBrowserClient : public content::ShellContentBrowserClient {
                               content::SiteInstance& main_frame_site,
                               blink::web_pref::WebPreferences* prefs) override;
   blink::UserAgentMetadata GetUserAgentMetadata() override;
+
+ protected:
+  void ConfigureNetworkContextParamsForShell(
+      content::BrowserContext* context,
+      network::mojom::NetworkContextParams* context_params,
+      cert_verifier::mojom::CertVerifierCreationParams*
+          cert_verifier_creation_params) override;
 };
 
 }  // namespace tma

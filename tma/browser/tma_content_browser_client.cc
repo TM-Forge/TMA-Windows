@@ -10,6 +10,7 @@
 
 #include "content/shell/browser/shell_content_browser_client.h"
 #include "services/network/public/cpp/resource_request.h"
+#include "services/network/public/mojom/network_context.mojom.h"
 #include "tma/browser/tma_browser_main_parts.h"
 #include "third_party/blink/public/common/user_agent/user_agent_metadata.h"
 #include "third_party/blink/public/common/web_preferences/web_preferences.h"
@@ -60,6 +61,20 @@ void TmaContentBrowserClient::OverrideWebPreferences(
       ui::NativeTheme::PreferredColorScheme::kDark) {
     prefs->preferred_color_scheme = blink::mojom::PreferredColorScheme::kDark;
   }
+}
+
+void TmaContentBrowserClient::ConfigureNetworkContextParamsForShell(
+    content::BrowserContext* context,
+    network::mojom::NetworkContextParams* context_params,
+    cert_verifier::mojom::CertVerifierCreationParams*
+        cert_verifier_creation_params) {
+  content::ShellContentBrowserClient::ConfigureNetworkContextParamsForShell(
+      context, context_params, cert_verifier_creation_params);
+  // The content_shell embedder does not provide a CookieEncryptionProvider.
+  // Chromium's default enable_encrypted_cookies=true would otherwise hit
+  // NOTREACHED() in NetworkContext::MakeSessionCleanupCookieStore on Windows
+  // and crash the network service at startup.
+  context_params->enable_encrypted_cookies = false;
 }
 
 // Keep Client Hints consistent with the Chromium version and the classic UA
