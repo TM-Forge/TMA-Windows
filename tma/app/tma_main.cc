@@ -273,6 +273,8 @@ int RunTma(int argc, const char** argv, HINSTANCE instance) {
 
   base::win::PinUser32();
   base::win::AllowDarkModeForApp(true);
+  // Sandbox initialization needs the command line before ContentMain().
+  base::CommandLine::Init(0, nullptr);
   sandbox::SandboxInterfaceInfo sandbox_info = {nullptr};
   content::InitializeSandboxInfo(&sandbox_info);
 
