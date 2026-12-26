@@ -22,7 +22,6 @@
 #include "content/public/app/content_main.h"
 #include "content/public/app/sandbox_helper_win.h"
 #include "sandbox/win/src/sandbox_types.h"
-#include "tma/app/tma_embedded_server.h"
 #include "tma/app/tma_main_delegate.h"
 #include "tma/app/tma_single_instance.h"
 
@@ -322,14 +321,8 @@ int RunTma(int argc, const char** argv, HINSTANCE instance) {
       missing = true;
     }
     if (url.empty()) {
-      if (!missing) {
-        const std::string embedded = tma::StartEmbeddedGameServer();
-        if (!embedded.empty()) url.assign(embedded);
-      }
-      if (url.empty()) {
-        WriteText(STD_ERROR_HANDLE, "error: TMA requires --open-url URL\n");
-        missing = true;
-      }
+      WriteText(STD_ERROR_HANDLE, "error: TMA requires --open-url URL\n");
+      missing = true;
     }
     if (missing) return 2;
     tma::SetRuntimeWindowSize(width, height);

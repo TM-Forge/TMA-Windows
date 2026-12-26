@@ -36,10 +36,11 @@ void MergeFeatureSwitch(const char* switch_name,
       existing.empty() ? std::string(feature) : existing + "," + feature);
 }
 
-// Windows TMA uses Chromium's native Windows GPU selection: ANGLE D3D11 for
-// WebGL and Dawn D3D11/D3D12 (with Vulkan available where present) for WebGPU.
-// The Linux-only Vulkan force switches are deliberately not applied here.
+// Windows TMA uses Chromium's native Windows GPU selection for WebGPU via
+// Dawn D3D11/D3D12 (with Vulkan available where present) and disables WebGL,
+// matching TMA-Linux. The Linux-only Vulkan force switches are not applied.
 void ConfigureTmaGraphics(base::CommandLine* command_line) {
+  command_line->AppendSwitch("disable-webgl");
   MergeFeatureSwitch(switches::kDisableBlinkFeatures, "FedCm", command_line);
 }
 
