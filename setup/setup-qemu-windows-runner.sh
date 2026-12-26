@@ -23,7 +23,7 @@
 #   QEMU_WIN_DIR      VM directory (default: ~/TMWorks/qemu-windows-runner)
 #   QEMU_CPUS         vCPUs (default: 12)
 #   QEMU_MEMORY_MB    RAM in MiB (default: 20480)
-#   QEMU_DISK_SIZE    qcow2 virtual size (default: 140G)
+#   QEMU_DISK_SIZE    qcow2 virtual size (default: 240G)
 #   QEMU_SSH_PORT     hostfwd SSH port (default: 2222)
 #   QEMU_HTTP_PORT    host HTTP staging port (default: 8080)
 #   --dir PATH --cpus N --memory MiB --disk-size SIZE --ssh-port PORT
@@ -39,7 +39,7 @@ set -euo pipefail
 VM_DIR="${QEMU_WIN_DIR:-$HOME/TMWorks/qemu-windows-runner}"
 CPUS="${QEMU_CPUS:-12}"
 MEMORY="${QEMU_MEMORY_MB:-20480}"
-DISK_SIZE="${QEMU_DISK_SIZE:-140G}"
+DISK_SIZE="${QEMU_DISK_SIZE:-240G}"
 SSH_PORT="${QEMU_SSH_PORT:-2222}"
 VNC_DISPLAY="${QEMU_VNC_DISPLAY:-1}"
 HTTP_PORT="${QEMU_HTTP_PORT:-8080}"
@@ -178,6 +178,14 @@ function Download([string]$name, [string]$dest) {
 try {
   Log 'setup: start'
   New-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem' -Name LongPathsEnabled -Value 1 -PropertyType DWord -Force | Out-Null
+  # Keep long Chromium builds from being interrupted by automatic Windows Update restarts.
+  New-Item -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU' -Force | Out-Null
+  Set-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU' -Name NoAutoUpdate -Value 1 -PropertyType DWord
+  Set-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU' -Name AUOptions -Value 1 -PropertyType DWord
+  foreach ($svc in @('wuauserv','UsoSvc')) {
+    try { Set-Service $svc -StartupType Disabled -ErrorAction Stop } catch { Log ('setup: disable ' + $svc + ' failed: ' + $_) }
+    try { Stop-Service $svc -Force -ErrorAction Stop } catch { Log ('setup: stop ' + $svc + ' failed: ' + $_) }
+  }
   Set-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\Terminal Server' -Name 'fDenyTSConnections' -Value 0 -ErrorAction SilentlyContinue
   Set-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp' -Name 'UserAuthentication' -Value 0 -ErrorAction SilentlyContinue
   Enable-NetFirewallRule -DisplayGroup 'Remote Desktop' -ErrorAction SilentlyContinue

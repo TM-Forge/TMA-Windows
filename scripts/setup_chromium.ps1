@@ -150,6 +150,23 @@ if (-not $shellText.Contains('browser/shell_file_select_helper.cc')) {
   Set-Content -LiteralPath $shellBuild -Value $shellText -NoNewline
 }
 
+# session_event.cc is always compiled but references SessionError's out-of-line
+# constructor/destructor. Compile session_error.cc unconditionally too, so
+# enable_device_bound_sessions = false does not leave an undefined symbol in
+# Windows links (session_error.cc otherwise sits behind that feature guard).
+$netBuild = Join-Path $chromiumSrc 'net\BUILD.gn'
+$netText = Get-Content -Raw $netBuild
+if ($netText.Contains('      "device_bound_sessions/session_error.cc",')) {
+  $netText = $netText.Replace('      "device_bound_sessions/session_error.cc",', '')
+  $netText = $netText.Replace('      "device_bound_sessions/session_error.h",', '')
+  $eventAnchor = '    "device_bound_sessions/session_event.cc",'
+  if (-not $netText.Contains($eventAnchor)) { throw 'net session_event anchor missing' }
+  $eventInsert = "    `"device_bound_sessions/session_error.cc`",`n    `"device_bound_sessions/session_error.h`",`n"
+  $netText = $netText.Replace($eventAnchor, $eventInsert + $eventAnchor)
+  $netText = $netText.Replace("`r`n", "`n")
+  Set-Content -LiteralPath $netBuild -Value $netText -NoNewline
+}
+
 # Keep the Windows feature pruning aligned with App/TMA/scripts/setup_chromium.sh.
 # Linux-only platform args (Ozone Wayland, GTK/GLib, PipeWire, ALSA, Qt, CUPS,
 # Linux installer) are intentionally omitted. enable_library_cdms stays at the
