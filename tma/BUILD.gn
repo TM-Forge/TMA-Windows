@@ -104,6 +104,7 @@ executable("tma") {
   sources = [ "app/tma_main.cc" ]
   deps = [
     ":tma_shell",
+    "//build/win:default_exe_manifest",
     "//content/public/app",
     "//content/shell:content_shell_app",
     "//content/shell:content_shell_lib",
@@ -116,9 +117,12 @@ executable("tma") {
   ]
   configs += [
     ":tma_identity",
+    "//build/config/win:delayloads",
     "//build/config/win:windowed",
   ]
+  ldflags = [ "/STACK:0x800000" ]
   libs = [
+    "advapi32.lib",
     "shell32.lib",
     "ws2_32.lib",
   ]

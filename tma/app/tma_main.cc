@@ -5,6 +5,8 @@
 #define NOMINMAX
 #endif
 #include <windows.h>
+#include <aclapi.h>
+#include <sddl.h>
 #include <shellapi.h>
 
 #include <span>
@@ -34,6 +36,69 @@ void WriteText(DWORD std_handle, std::string_view text) {
   DWORD written = 0;
   ::WriteFile(handle, text.data(), static_cast<DWORD>(text.size()), &written,
               nullptr);
+}
+
+bool HasAppContainerAce(const std::wstring& path) {
+  PSID sid = nullptr;
+  if (!::ConvertStringSidToSidW(L"S-1-15-2-2", &sid)) return false;
+  PACL dacl = nullptr;
+  PSECURITY_DESCRIPTOR descriptor = nullptr;
+  const DWORD result = ::GetNamedSecurityInfoW(
+      path.c_str(), SE_FILE_OBJECT, DACL_SECURITY_INFORMATION, nullptr,
+      nullptr, &dacl, nullptr, &descriptor);
+  bool found = false;
+  if (result == ERROR_SUCCESS && dacl) {
+    for (DWORD i = 0; i < dacl->AceCount; ++i) {
+      void* raw_ace = nullptr;
+      if (!::GetAce(dacl, i, &raw_ace)) continue;
+      const auto* header = static_cast<const ACE_HEADER*>(raw_ace);
+      if (header->AceType != ACCESS_ALLOWED_ACE_TYPE) continue;
+      const auto* ace = static_cast<const ACCESS_ALLOWED_ACE*>(raw_ace);
+      if (::EqualSid(sid, reinterpret_cast<PSID>(
+                              const_cast<DWORD*>(&ace->SidStart)))) {
+        found = true;
+        break;
+      }
+    }
+  }
+  if (descriptor) ::LocalFree(descriptor);
+  if (sid) ::LocalFree(sid);
+  return found;
+}
+
+void EnsureAppContainerExecutableAccess() {
+  std::vector<wchar_t> module_path(32768);
+  const DWORD length = ::GetModuleFileNameW(
+      nullptr, module_path.data(), static_cast<DWORD>(module_path.size()));
+  if (length == 0 || length >= module_path.size()) return;
+  const std::wstring exe_path(module_path.data(), length);
+  if (HasAppContainerAce(exe_path)) return;
+  const size_t slash = exe_path.find_last_of(L"\\/");
+  if (slash == std::wstring::npos) return;
+  const std::wstring directory = exe_path.substr(0, slash);
+
+  wchar_t system_dir[MAX_PATH] = {0};
+  const UINT system_len = ::GetSystemDirectoryW(system_dir, MAX_PATH);
+  if (system_len == 0 || system_len >= MAX_PATH) return;
+  const std::wstring icacls =
+      std::wstring(system_dir, system_len) + L"\\icacls.exe";
+  std::wstring command = L"\"" + icacls + L"\" \"" + directory +
+                         L"\" /grant *S-1-15-2-2:(OI)(CI)(RX) /T /Q";
+  std::vector<wchar_t> command_line(command.begin(), command.end());
+  command_line.push_back(L'\0');
+
+  STARTUPINFOW startup = {};
+  startup.cb = sizeof(startup);
+  startup.dwFlags = STARTF_USESHOWWINDOW;
+  startup.wShowWindow = SW_HIDE;
+  PROCESS_INFORMATION process = {};
+  if (::CreateProcessW(icacls.c_str(), command_line.data(), nullptr, nullptr,
+                       FALSE, CREATE_NO_WINDOW, nullptr, nullptr, &startup,
+                       &process)) {
+    ::WaitForSingleObject(process.hProcess, 5000);
+    ::CloseHandle(process.hProcess);
+    ::CloseHandle(process.hThread);
+  }
 }
 
 bool LaunchedByChromium(Args args) {
@@ -271,10 +336,9 @@ int RunTma(int argc, const char** argv, HINSTANCE instance) {
     tma::SetRequestedUrl(url);
   }
 
+  if (is_browser) EnsureAppContainerExecutableAccess();
   base::win::PinUser32();
   base::win::AllowDarkModeForApp(true);
-  // Sandbox initialization needs the command line before ContentMain().
-  base::CommandLine::Init(0, nullptr);
   sandbox::SandboxInterfaceInfo sandbox_info = {nullptr};
   content::InitializeSandboxInfo(&sandbox_info);
 
@@ -288,18 +352,41 @@ int RunTma(int argc, const char** argv, HINSTANCE instance) {
 }  // namespace
 
 int APIENTRY wWinMain(HINSTANCE instance, HINSTANCE, wchar_t*, int) {
+  // Initialize the command line before sandbox setup. ContentMain needs it,
+  // and sandbox initialization uses it to classify child process types.
+  base::CommandLine::Init(0, nullptr);
+
+  // Split the raw command line without delay-loading shell32.dll, which is
+  // unavailable inside the sandboxed renderer process. base::CommandLine
+  // itself uses this apiset when present; fall back for older systems.
+  using CommandLineToArgvWFn = LPWSTR*(WINAPI*)(LPCWSTR, int*);
   int argc = 0;
-  wchar_t** wide_argv = CommandLineToArgvW(GetCommandLineW(), &argc);
+  LPWSTR* wide_argv = nullptr;
+  HMODULE shell32_apiset = ::LoadLibraryExW(
+      L"api-ms-win-downlevel-shell32-l1-1-0.dll", nullptr,
+      LOAD_LIBRARY_SEARCH_SYSTEM32);
+  if (shell32_apiset) {
+    auto fn = reinterpret_cast<CommandLineToArgvWFn>(
+        ::GetProcAddress(shell32_apiset, "CommandLineToArgvW"));
+    if (fn) wide_argv = fn(::GetCommandLineW(), &argc);
+  }
   if (!wide_argv) {
+    wide_argv = ::CommandLineToArgvW(::GetCommandLineW(), &argc);
+  }
+  if (!wide_argv) {
+    if (shell32_apiset) ::FreeLibrary(shell32_apiset);
     return 1;
   }
+
   std::vector<std::string> storage;
   storage.reserve(static_cast<size_t>(argc));
   const std::span<wchar_t*> wide_args(wide_argv, static_cast<size_t>(argc));
   for (wchar_t* arg : wide_args) {
     storage.push_back(WideToUtf8(arg));
   }
-  LocalFree(wide_argv);
+  ::LocalFree(wide_argv);
+  if (shell32_apiset) ::FreeLibrary(shell32_apiset);
+
   std::vector<const char*> argv;
   argv.reserve(storage.size());
   for (const std::string& arg : storage) argv.push_back(arg.c_str());

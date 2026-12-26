@@ -41,6 +41,7 @@ void TmaView::SetWebContents(content::WebContents* web_contents,
       std::make_unique<views::WebView>(web_contents->GetBrowserContext()));
   web_view_->SetWebContents(web_contents);
   web_view_->SetPreferredSize(content_size);
+  web_view_->SizeToPreferredSize();
   if (fullscreen_key_handler_) {
     fullscreen_key_handler_->SetWebContents(web_contents);
   }

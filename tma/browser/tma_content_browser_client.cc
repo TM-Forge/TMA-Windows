@@ -71,10 +71,12 @@ void TmaContentBrowserClient::ConfigureNetworkContextParamsForShell(
   content::ShellContentBrowserClient::ConfigureNetworkContextParamsForShell(
       context, context_params, cert_verifier_creation_params);
   // The content_shell embedder does not provide a CookieEncryptionProvider.
-  // Chromium's default enable_encrypted_cookies=true would otherwise hit
-  // NOTREACHED() in NetworkContext::MakeSessionCleanupCookieStore on Windows
-  // and crash the network service at startup.
   context_params->enable_encrypted_cookies = false;
+  // TMA-Windows builds Chromium with enable_device_bound_sessions = false.
+  // The stock shell default enables the matching runtime feature, which makes
+  // URLRequestContextBuilder::set_has_device_bound_session_service() hit
+  // NOTREACHED() and kills the network service at startup.
+  context_params->device_bound_sessions_enabled = false;
 }
 
 // Keep Client Hints consistent with the Chromium version and the classic UA
