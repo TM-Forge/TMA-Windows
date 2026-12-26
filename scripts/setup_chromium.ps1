@@ -304,11 +304,13 @@ angle_enable_vulkan_validation_layers = false
 angle_enable_perfetto = false
 angle_debug_layers_enabled = false
 angle_assert_always_on = false
-# Match TMA-Linux's Dawn/SwiftShader pruning.
+# Match TMA-Linux's Dawn validation/perfetto pruning. Keep SwiftShader
+# available on Windows: ANGLE already builds vk_swiftshader.dll there and the
+# WebGPU software fallback adapter depends on Dawn's SwiftShader support.
+skia_use_dawn = true
 dawn_enable_vulkan_validation_layers = false
 dawn_enable_spirv_validation = false
 dawn_enable_perfetto = false
-dawn_use_swiftshader = false
 swiftshader_enable_astc = false
 use_on_device_model_service = false
 enable_constraints = false
