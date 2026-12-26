@@ -150,6 +150,68 @@ $insert = "    `"browser/shell_file_select_helper.cc`",`n    `"browser/shell_fil
 $shellText = $shellText.Replace($anchor, $insert + $anchor)
 Set-Content -LiteralPath $shellBuild -Value $shellText -NoNewline
 
+# Disable the Inspect Element context menu, matching TMA-Linux.
+$contextMenuFile = Join-Path $chromiumSrc 'content\shell\browser\shell_web_contents_view_delegate_views.cc'
+$contextText = Get-Content -Raw $contextMenuFile
+$contextMarker = '// TMA disables the Inspect Element context menu.'
+if (-not $contextText.Contains($contextMarker)) {
+  $pattern = 'void ShellWebContentsViewDelegate::ShowContextMenu\(\r?\n[\s\S]*?\r?\n\}'
+  $replacement = "void ShellWebContentsViewDelegate::ShowContextMenu(`n    RenderFrameHost&,`n    const ContextMenuParams&) {`n  $contextMarker`n}"
+  $updatedContext = [regex]::Replace($contextText, $pattern, $replacement)
+  if ($updatedContext -eq $contextText) { throw 'ShowContextMenu anchor missing' }
+  Set-Content -LiteralPath $contextMenuFile -Value $updatedContext -NoNewline
+}
+
+# Trim content_shell.pak to TMA's resource list, matching TMA-Linux. This
+# drops DevTools, test fixtures and chrome:// internals from the build/pack.
+$shellBuild = Join-Path $chromiumSrc 'content\shell\BUILD.gn'
+$shellText = Get-Content -Raw $shellBuild
+$pakMarker = '# --- TMA trimmed resource pack (added by scripts/setup_chromium.ps1) ---'
+if (-not $shellText.Contains($pakMarker)) {
+  $importAnchor = 'shell_use_toolkit_views = toolkit_views && !is_castos'
+  $outputAnchor = '  output = "$root_out_dir/content_shell.pak"'
+  if (([regex]::Matches($shellText, [regex]::Escape($importAnchor))).Count -ne 1) { throw 'content_shell import anchor missing or ambiguous' }
+  if (([regex]::Matches($shellText, [regex]::Escape($outputAnchor))).Count -ne 1) { throw 'content_shell output anchor missing or ambiguous' }
+  $shellText = $shellText.Replace($importAnchor, "import(`"//tma/tma_pak.gni`")`n$importAnchor")
+  $pakBlock = @"
+  # --- TMA trimmed resource pack (added by scripts/setup_chromium.ps1) ---
+  # TMA carries no DevTools front-end, no test fixtures and none of the
+  # chrome:// internals pages. See //tma/tma_pak.gni for the list and why.
+  # GN refuses to overwrite a nonempty list, so clear it first.
+  sources = []
+  sources += tma_pak_sources
+  deps = []
+  deps += tma_pak_deps
+"@ -replace "`r`n", "`n"
+  if (-not $pakBlock.EndsWith("`n")) { $pakBlock += "`n" }
+  $shellText = $shellText.Replace($outputAnchor, $pakBlock + $outputAnchor)
+  $shellText = $shellText.Replace("`r`n", "`n")
+  Set-Content -LiteralPath $shellBuild -Value $shellText -NoNewline
+}
+
+# Do not create an empty locales/ directory next to the executable.
+$localesFile = Join-Path $chromiumSrc 'ui\base\ui_base_paths.cc'
+$localesText = Get-Content -Raw $localesFile
+$localesMarker = '// --- TMA leaves the locales directory uncreated (added by scripts/setup_chromium.ps1) ---'
+if (-not $localesText.Contains($localesMarker)) {
+  $localesAnchor = '      create_dir = true;'
+  if (([regex]::Matches($localesText, [regex]::Escape($localesAnchor))).Count -ne 1) { throw 'ui_base_paths create_dir anchor missing or ambiguous' }
+  $localesBlock = @"
+      // --- TMA leaves the locales directory uncreated (added by scripts/setup_chromium.ps1) ---
+      // TMA ships no locale .pak files, so this directory would always
+      // come out empty. PathService creates it the instant DIR_LOCALES
+      // is resolved, before anything asks whether a .pak is inside,
+      // which leaves a 0700 folder next to the binary on every run.
+      // Nothing reads the directory itself -- LocaleDataPakExists and
+      // LoadLocaleResources both test the file path.
+      create_dir = false;
+"@ -replace "`r`n", "`n"
+  if (-not $localesBlock.EndsWith("`n")) { $localesBlock += "`n" }
+  $localesText = $localesText.Replace($localesAnchor, $localesBlock)
+  $localesText = $localesText.Replace("`r`n", "`n")
+  Set-Content -LiteralPath $localesFile -Value $localesText -NoNewline
+}
+
 # session_event.cc is always compiled but references SessionError's out-of-line
 # constructor/destructor. Compile session_error.cc unconditionally too, so
 # enable_device_bound_sessions = false does not leave an undefined symbol in
@@ -242,6 +304,11 @@ angle_enable_vulkan_validation_layers = false
 angle_enable_perfetto = false
 angle_debug_layers_enabled = false
 angle_assert_always_on = false
+# Match TMA-Linux's Dawn/SwiftShader pruning.
+dawn_enable_vulkan_validation_layers = false
+dawn_enable_spirv_validation = false
+dawn_enable_perfetto = false
+dawn_use_swiftshader = false
 swiftshader_enable_astc = false
 use_on_device_model_service = false
 enable_constraints = false
@@ -276,6 +343,12 @@ include_transport_security_state_preload_list = false
 enable_oop_printing = false
 use_clang_modules = false
 disable_fieldtrial_testing_config = false
+# Compile-time/pruning flags aligned with TMA-Linux.
+clang_use_chrome_plugins = false
+clang_use_raw_ptr_plugin = false
+clang_use_unsafe_buffers_plugin = false
+init_stack_vars = false
+treat_warnings_as_errors = false
 tma_version = "$version"
 tma_chromium_version = "$chromiumTag"
 "@

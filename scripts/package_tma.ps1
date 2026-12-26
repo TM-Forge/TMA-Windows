@@ -23,7 +23,9 @@ foreach ($name in @('content_shell.pak', 'icudtl.dat', 'snapshot_blob.bin', 'v8_
 }
 foreach ($dir in @('locales')) {
   $source = Join-Path $tmaOut $dir
-  if (Test-Path $source) { Copy-Item -Recurse -Force $source (Join-Path $stage $dir) }
+  if ((Test-Path $source) -and (Get-ChildItem -LiteralPath $source -File -ErrorAction SilentlyContinue)) {
+    Copy-Item -Recurse -Force $source (Join-Path $stage $dir)
+  }
 }
 Copy-Item -Force (Join-Path $projectRoot 'APP_VERSION') (Join-Path $stage 'APP_VERSION')
 Copy-Item -Force (Join-Path $projectRoot 'LICENSE') (Join-Path $stage 'LICENSE')
