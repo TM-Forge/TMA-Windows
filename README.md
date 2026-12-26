@@ -65,7 +65,7 @@ pwsh -File .\local-build-release.ps1
 - `content_shell.pak`, `icudtl.dat`, `snapshot_blob.bin`, `v8_context_snapshot.bin`
 - DLL ของ ANGLE/Vulkan ที่มีใน build (`libEGL.dll`, `libGLESv2.dll`, `d3dcompiler_47.dll`, `vulkan-1.dll`)
 - `locales/` เมื่อมี
-- `APP_VERSION`, `LICENSE`
+- `LICENSE`
 
 ## การตั้งค่า
 

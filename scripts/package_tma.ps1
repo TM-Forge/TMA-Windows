@@ -27,7 +27,6 @@ foreach ($dir in @('locales')) {
     Copy-Item -Recurse -Force $source (Join-Path $stage $dir)
   }
 }
-Copy-Item -Force (Join-Path $projectRoot 'APP_VERSION') (Join-Path $stage 'APP_VERSION')
 Copy-Item -Force (Join-Path $projectRoot 'LICENSE') (Join-Path $stage 'LICENSE')
 New-Item -ItemType Directory -Force -Path $distRoot | Out-Null
 $zip = Join-Path $distRoot "tma-windows-$version.zip"
