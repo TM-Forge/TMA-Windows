@@ -206,6 +206,19 @@ void TmaCaptionButton::OnMouseExited(const ui::MouseEvent& event) {
   SchedulePaint();
 }
 
+void TmaCaptionButton::OnMouseMoved(const ui::MouseEvent& event) {
+  // Repaint from the actual pointer location on every move: after a click
+  // that maximized/restored the window, views may not deliver a matching
+  // exit/enter pair, leaving the caption button highlighted while the
+  // pointer is no longer on it.
+  const bool inside = GetLocalBounds().Contains(event.location());
+  if (hovered_ == inside) {
+    return;
+  }
+  hovered_ = inside;
+  SchedulePaint();
+}
+
 bool TmaCaptionButton::OnMousePressed(const ui::MouseEvent& event) {
   if (!event.IsOnlyLeftMouseButton()) {
     return false;
@@ -226,18 +239,21 @@ void TmaCaptionButton::OnMouseReleased(const ui::MouseEvent& event) {
     }
   }
   pressed_ = false;
+  hovered_ = false;
   SchedulePaint();
   if (was_pressed && event.IsOnlyLeftMouseButton() &&
       GetLocalBounds().Contains(event.location())) {
+    // Run last: closing destroys this view, and maximizing can move/resize it.
     callback_.Run();
   }
 }
 
 void TmaCaptionButton::OnMouseCaptureLost() {
-  if (!pressed_) {
+  if (!pressed_ && !hovered_) {
     return;
   }
   pressed_ = false;
+  hovered_ = false;
   SchedulePaint();
 }
 

@@ -41,7 +41,7 @@ repo นี้ไม่ใช้ GitHub Actions build แล้ว — build แ
 pwsh -File .\local-build-release.ps1
 ```
 
-สคริปต์จะตรวจและติดตั้ง prerequisite, pin Chromium + graft `//tma`, build `tma.exe`, แพ็ก `tma-windows-<version>.zip` และ `.sha256` จากนั้นจะถาม GitHub token แบบ hidden input (`Read-Host -AsSecureString`) เพื่อสร้าง/อัปเดต release และอัปโหลด asset ขึ้น `TM-Forge/TMA-Windows` ให้อัตโนมัติ (token ไม่ถูกเก็บใน repo)
+สคริปต์จะตรวจและติดตั้ง prerequisite, pin Chromium + graft `//tma`, build `tma.exe`, แพ็ก `tma-windows-<version>.zip` และ `.sha256` จากนั้นจะใช้ token จาก `$env:GITHUB_TOKEN` ถ้าตั้งไว้ หรือถาม GitHub token แบบ hidden input (`Read-Host -AsSecureString`) เพื่อสร้าง/อัปเดต release และอัปโหลด asset ขึ้น `TM-Forge/TMA-Windows` ให้อัตโนมัติ (token ไม่ถูกเก็บใน repo)
 
 - asset ที่ได้: `tma-windows-<version>.zip` พร้อม `.sha256`
 - build output อยู่ที่ `.tmos-local\output\apps\TMA-Windows\`

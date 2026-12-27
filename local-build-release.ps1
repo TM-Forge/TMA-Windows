@@ -47,7 +47,7 @@ $sha = "${zip}.sha256"
 if (-not (Test-Path $zip)) { throw "release asset missing: $zip" }
 if (-not (Test-Path $sha)) { throw "release checksum missing: $sha" }
 
-$token = ''
+$token = if ($env:GITHUB_TOKEN) { $env:GITHUB_TOKEN } else { '' }
 while (-not $token) {
   $secure = Read-Host "GitHub token (hidden input) for $githubOrg/$githubRepo release" -AsSecureString
   if ($null -eq $secure) { continue }
