@@ -52,7 +52,7 @@ pwsh -File .\local-build-release.ps1
 ถ้ายังไม่มีเครื่อง Windows จริง สามารถสร้าง Windows 11 VM บน Fedora ที่มี KVM ได้:
 
 ```bash
-./setup/setup-qemu-windows-runner.sh --dir ~/TMWorks/qemu-windows-runner
+./setup/setup-qemu-windows-runner.sh --dir ~/TM-Forge/qemu-windows-runner
 ```
 
 สคริปต์จะติดตั้ง QEMU, สร้าง Windows 11 VM พร้อม OpenSSH, Git, Python 3.11, PowerShell 7, Visual Studio Build Tools และ Windows SDK/Debugging Tools จากนั้นพิมพ์คำสั่ง SSH ให้ — **ไม่มีการติดตั้งหรือลงทะเบียน GitHub Actions runner** และไม่ต้องใช้ runner token

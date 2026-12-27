@@ -20,7 +20,7 @@
 #   ./setup/setup-qemu-windows-runner.sh --dir <vm-dir> --cpus 12 --memory 20480
 #
 # Optional environment / flags:
-#   QEMU_WIN_DIR      VM directory (default: ~/TMWorks/qemu-windows-runner)
+#   QEMU_WIN_DIR      VM directory (default: ~/TM-Forge/qemu-windows-runner)
 #   QEMU_CPUS         vCPUs (default: 12)
 #   QEMU_MEMORY_MB    RAM in MiB (default: 20480)
 #   QEMU_DISK_SIZE    qcow2 virtual size (default: 240G)
@@ -36,7 +36,7 @@
 
 set -euo pipefail
 
-VM_DIR="${QEMU_WIN_DIR:-$HOME/TMWorks/qemu-windows-runner}"
+VM_DIR="${QEMU_WIN_DIR:-$HOME/TM-Forge/qemu-windows-runner}"
 CPUS="${QEMU_CPUS:-12}"
 MEMORY="${QEMU_MEMORY_MB:-20480}"
 DISK_SIZE="${QEMU_DISK_SIZE:-240G}"
