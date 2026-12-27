@@ -100,14 +100,25 @@ foreach ($file in @($zip, $sha)) {
   if (-not (Test-Path $file) -or (Get-Item $file).Length -le 0) {
     throw "release file missing or empty: $file"
   }
-  $assets = @(Invoke-RestMethod -Method Get -Uri "$api/releases/$releaseId/assets" -Headers $headers)
-  $existing = $assets | Where-Object { $_.name -eq $name } | Select-Object -First 1
-  if ($existing) {
-    Invoke-RestMethod -Method Delete -Uri "$api/releases/assets/$($existing.id)" -Headers $headers | Out-Null
-  }
   $encoded = [uri]::EscapeDataString($name)
-  Invoke-WebRequest -Method Post -Uri "$uploadApi/releases/$releaseId/assets?name=$encoded" `
-    -Headers $headers -ContentType 'application/octet-stream' -InFile $file -UseBasicParsing | Out-Null
+  $uploaded = $false
+  for ($attempt = 1; $attempt -le 4 -and -not $uploaded; $attempt++) {
+    $assets = @(Invoke-RestMethod -Method Get -Uri "$api/releases/$releaseId/assets" -Headers $headers)
+    foreach ($existing in @($assets | Where-Object { $_.name -eq $name })) {
+      Invoke-RestMethod -Method Delete -Uri "$api/releases/assets/$($existing.id)" -Headers $headers | Out-Null
+    }
+    if ($attempt -gt 1) { Start-Sleep -Seconds (2 * $attempt) }
+    try {
+      Invoke-WebRequest -Method Post -Uri "$uploadApi/releases/$releaseId/assets?name=$encoded" `
+        -Headers $headers -ContentType 'application/octet-stream' -InFile $file -UseBasicParsing | Out-Null
+      $uploaded = $true
+    } catch {
+      $message = $_.ErrorDetails.Message
+      if ($message -notmatch 'already_exists' -or $attempt -eq 4) { throw }
+      Write-Host "Asset $name still present after delete; retrying ($attempt/4)"
+      Start-Sleep -Seconds (2 * $attempt)
+    }
+  }
 }
 
 Write-Host "Release published: https://github.com/$githubOrg/$githubRepo/releases/tag/$tag"
