@@ -7,7 +7,8 @@ $githubOrg = 'TM-Forge'
 $githubRepo = 'TMA-Windows'
 $appName = 'TMA-Windows'
 $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
-$projectRoot = Split-Path -Parent $scriptDir
+$projectRoot = $scriptDir
+$scriptsDir = Join-Path $projectRoot 'scripts'
 Set-Location $projectRoot
 
 $version = (Get-Content -Raw (Join-Path $projectRoot 'APP_VERSION')).Trim()
@@ -28,7 +29,7 @@ if ($env:JOBS) {
 if ($jobs -le 0) { $jobs = [Environment]::ProcessorCount }
 
 Write-Host "Building $appName with $jobs job(s)"
-& (Join-Path $scriptDir 'install_deps.ps1')
+& (Join-Path $scriptsDir 'install_deps.ps1')
 $chromiumSrc = if ($env:CHROMIUM_SRC) { $env:CHROMIUM_SRC } else { Join-Path $HOME 'chromium\src' }
 $tmaOut = if ($env:TMA_OUT) { $env:TMA_OUT } else { Join-Path $chromiumSrc 'out\Default' }
 if ((Test-Path (Join-Path $chromiumSrc '.gn')) -and
@@ -36,10 +37,10 @@ if ((Test-Path (Join-Path $chromiumSrc '.gn')) -and
     (Test-Path (Join-Path $tmaOut 'build.ninja'))) {
   Write-Host 'Reusing existing Chromium checkout and build directory; skipping setup/sync'
 } else {
-  & (Join-Path $scriptDir 'setup_chromium.ps1')
+  & (Join-Path $scriptsDir 'setup_chromium.ps1')
 }
-& (Join-Path $scriptDir 'build_tma.ps1') -Jobs $jobs
-& (Join-Path $scriptDir 'package_tma.ps1')
+& (Join-Path $scriptsDir 'build_tma.ps1') -Jobs $jobs
+& (Join-Path $scriptsDir 'package_tma.ps1')
 
 $distRoot = Join-Path $env:TMOS_APP_OUTPUT_ROOT 'TMA-Windows'
 $zip = Join-Path $distRoot "tma-windows-$version.zip"
