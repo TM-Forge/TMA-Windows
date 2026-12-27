@@ -11,7 +11,7 @@ TMA-Windows เป็นโปรเจกต์แยกสำหรับ Wind
 - Windows เท่านั้น (`is_win`) ใช้ Chromium `content_shell` + Views
 - ต้องส่ง argument ด้วย `--` เท่านั้น: `--app-id ID`, `--size WxH`, `--open-url URL`
 - กำหนด identity ด้วย `--app-id ID` และขนาดหน้าต่างด้วย `--size WxH` (ต้องระบุ)
-- ปลุกหน้าต่างที่เปิดอยู่ด้วย `--activate` ผ่าน named pipe `\\.\pipe\TMOS-TMA-<app-id>-activate`
+- ปลุกหน้าต่างที่เปิดอยู่ด้วย `--activate` ผ่าน named pipe `\\.\pipe\TMFORGE-TMA-<app-id>-activate`
 - ล็อก single instance ด้วย Windows named mutex
 - โลโก้/สี/ปุ่ม caption และ fullscreen (F11) แบบเดียวกับ TMA
 
@@ -44,7 +44,7 @@ pwsh -File .\local-build-release.ps1
 สคริปต์จะตรวจและติดตั้ง prerequisite, pin Chromium + graft `//tma`, build `tma.exe`, แพ็ก `tma-windows-<version>.zip` และ `.sha256` จากนั้นจะใช้ token จาก `$env:GITHUB_TOKEN` ถ้าตั้งไว้ หรือถาม GitHub token แบบ hidden input (`Read-Host -AsSecureString`) เพื่อสร้าง/อัปเดต release และอัปโหลด asset ขึ้น `TM-Forge/TMA-Windows` ให้อัตโนมัติ (token ไม่ถูกเก็บใน repo)
 
 - asset ที่ได้: `tma-windows-<version>.zip` พร้อม `.sha256`
-- build output อยู่ที่ `.tmos-local\output\apps\TMA-Windows\`
+- build output อยู่ที่ `.tmforge-local\output\apps\TMA-Windows\`
 - กำหนดจำนวน job ได้ด้วย `$env:JOBS` (ค่าเริ่มต้นคือจำนวน logical processor)
 
 ### สร้าง Windows VM บน Fedora (local-only)

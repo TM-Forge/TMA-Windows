@@ -14,11 +14,11 @@ Set-Location $projectRoot
 $version = (Get-Content -Raw (Join-Path $projectRoot 'APP_VERSION')).Trim()
 if (-not $version) { throw 'APP_VERSION is empty' }
 
-if (-not $env:TMOS_SOURCE_ROOT) { $env:TMOS_SOURCE_ROOT = $projectRoot }
-if (-not $env:TMOS_APP_OUTPUT_ROOT) {
-  $env:TMOS_APP_OUTPUT_ROOT = Join-Path $projectRoot '.tmos-local\output\apps'
+if (-not $env:TMFORGE_SOURCE_ROOT) { $env:TMFORGE_SOURCE_ROOT = $projectRoot }
+if (-not $env:TMFORGE_APP_OUTPUT_ROOT) {
+  $env:TMFORGE_APP_OUTPUT_ROOT = Join-Path $projectRoot '.tmforge-local\output\apps'
 }
-New-Item -ItemType Directory -Force -Path $env:TMOS_APP_OUTPUT_ROOT | Out-Null
+New-Item -ItemType Directory -Force -Path $env:TMFORGE_APP_OUTPUT_ROOT | Out-Null
 
 $jobs = 0
 if ($env:JOBS) {
@@ -42,7 +42,7 @@ if ((Test-Path (Join-Path $chromiumSrc '.gn')) -and
 & (Join-Path $scriptsDir 'build_tma.ps1') -Jobs $jobs
 & (Join-Path $scriptsDir 'package_tma.ps1')
 
-$distRoot = Join-Path $env:TMOS_APP_OUTPUT_ROOT 'TMA-Windows'
+$distRoot = Join-Path $env:TMFORGE_APP_OUTPUT_ROOT 'TMA-Windows'
 $zip = Join-Path $distRoot "tma-windows-$version.zip"
 $sha = "${zip}.sha256"
 if (-not (Test-Path $zip)) { throw "release asset missing: $zip" }
@@ -67,7 +67,7 @@ $tag = "v$version"
 $headers = @{
   Authorization = "Bearer $token"
   Accept = 'application/vnd.github+json'
-  'User-Agent' = 'TMOS-local-release'
+  'User-Agent' = 'TMFORGE-local-release'
   'X-GitHub-Api-Version' = '2022-11-28'
 }
 

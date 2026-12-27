@@ -6,7 +6,7 @@ $appName = 'tma'
 $version = (Get-Content -Raw (Join-Path $projectRoot 'APP_VERSION')).Trim()
 $chromiumSrc = if ($env:CHROMIUM_SRC) { $env:CHROMIUM_SRC } else { Join-Path $HOME 'chromium\src' }
 $tmaOut = if ($env:TMA_OUT) { $env:TMA_OUT } else { Join-Path $chromiumSrc 'out\Default' }
-$distRoot = if ($env:TMOS_APP_OUTPUT_ROOT) { Join-Path $env:TMOS_APP_OUTPUT_ROOT 'TMA-Windows' } else { Join-Path $projectRoot 'dist' }
+$distRoot = if ($env:TMFORGE_APP_OUTPUT_ROOT) { Join-Path $env:TMFORGE_APP_OUTPUT_ROOT 'TMA-Windows' } else { Join-Path $projectRoot 'dist' }
 $stage = Join-Path $distRoot "tma-windows-$version"
 if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
 New-Item -ItemType Directory -Force -Path $stage | Out-Null

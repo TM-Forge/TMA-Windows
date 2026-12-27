@@ -36,11 +36,11 @@ std::wstring Utf8ToWide(std::string_view value) {
 }
 
 std::wstring MutexName() {
-  return L"Local\\TMOS-TMA-" + Utf8ToWide(RuntimeAppId()) + L"-instance";
+  return L"Local\\TMFORGE-TMA-" + Utf8ToWide(RuntimeAppId()) + L"-instance";
 }
 
 std::wstring PipeName(std::string_view app_id) {
-  return L"\\\\.\\pipe\\TMOS-TMA-" + Utf8ToWide(app_id) + L"-activate";
+  return L"\\\\.\\pipe\\TMFORGE-TMA-" + Utf8ToWide(app_id) + L"-activate";
 }
 
 std::string* RequestedUrlStorage() {

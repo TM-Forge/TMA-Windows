@@ -139,7 +139,7 @@ fetch "$VS_URL" "vs_buildtools.exe"
 fetch "$WINSDK_SETUP_URL" "winsdksetup.exe"
 
 if [[ ! -f "$VM_DIR/runner_key" ]]; then
-  ssh-keygen -t ed25519 -N '' -f "$VM_DIR/runner_key" -C "tmos-qemu-runner" >/dev/null
+  ssh-keygen -t ed25519 -N '' -f "$VM_DIR/runner_key" -C "tmforge-qemu-runner" >/dev/null
 fi
 chmod 600 "$VM_DIR/runner_key"
 PUBKEY="$(cat "$VM_DIR/runner_key.pub")"
@@ -390,26 +390,26 @@ cat > "$VM_DIR/seed/autounattend.xml" <<XMLEOF
         <SkipUserOOBE>true</SkipUserOOBE>
       </OOBE>
       <UserAccounts>
-        <AdministratorPassword><Value>TmosRunner2026!</Value><PlainText>true</PlainText></AdministratorPassword>
+        <AdministratorPassword><Value>TmforgeRunner2026!</Value><PlainText>true</PlainText></AdministratorPassword>
         <LocalAccounts>
           <LocalAccount wcm:action="add">
             <Name>runner</Name>
             <DisplayName>runner</DisplayName>
             <Group>Administrators</Group>
-            <Password><Value>TmosRunner2026!</Value><PlainText>true</PlainText></Password>
+            <Password><Value>TmforgeRunner2026!</Value><PlainText>true</PlainText></Password>
           </LocalAccount>
         </LocalAccounts>
       </UserAccounts>
       <AutoLogon>
         <Enabled>true</Enabled>
         <Username>runner</Username>
-        <Password><Value>TmosRunner2026!</Value><PlainText>true</PlainText></Password>
+        <Password><Value>TmforgeRunner2026!</Value><PlainText>true</PlainText></Password>
         <LogonCount>999</LogonCount>
       </AutoLogon>
       <FirstLogonCommands>
         <SynchronousCommand wcm:action="add">
           <Order>1</Order>
-          <Description>TMOS VM setup</Description>
+          <Description>TMFORGE VM setup</Description>
           <CommandLine>powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "\$ProgressPreference='SilentlyContinue'; for(\$i=0;\$i -lt 120;\$i++){try{Invoke-WebRequest -UseBasicParsing -Uri 'http://10.0.2.2:${HTTP_PORT}/setup.ps1' -OutFile 'C:\setup.ps1'; break}catch{Start-Sleep -Seconds 5}}; if (Test-Path 'C:\setup.ps1') { powershell.exe -NoProfile -ExecutionPolicy Bypass -File 'C:\setup.ps1' }"</CommandLine>
           <RequiresUserInput>false</RequiresUserInput>
         </SynchronousCommand>
@@ -469,5 +469,5 @@ log "Done."
 printf '  VM directory : %s\n' "$VM_DIR"
 printf '  SSH          : ssh -i %s -p %s runner@127.0.0.1\n' "$VM_DIR/runner_key" "$SSH_PORT"
 printf '  VNC          : 127.0.0.1:%s\n' "$((5900 + VNC_DISPLAY))"
-printf '  Windows user : runner / TmosRunner2026!\n'
+printf '  Windows user : runner / TmforgeRunner2026!\n'
 printf '  Next         : clone TMA-Windows in Windows and run local-build-release.ps1\n' 

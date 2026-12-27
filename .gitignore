@@ -7,5 +7,5 @@ release/
 *.user
 *.suo
 .vs/
-.tmos-cache/
-.tmos-local/
+.tmforge-cache/
+.tmforge-local/

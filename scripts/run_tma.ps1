@@ -4,8 +4,8 @@ $ErrorActionPreference = 'Stop'
 $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $projectRoot = Split-Path -Parent $scriptDir
 $version = (Get-Content -Raw (Join-Path $projectRoot 'APP_VERSION')).Trim()
-$exe = if ($env:TMOS_APP_OUTPUT_ROOT) {
-  Join-Path $env:TMOS_APP_OUTPUT_ROOT "TMA-Windows\tma-windows-$version\tma.exe"
+$exe = if ($env:TMFORGE_APP_OUTPUT_ROOT) {
+  Join-Path $env:TMFORGE_APP_OUTPUT_ROOT "TMA-Windows\tma-windows-$version\tma.exe"
 } else {
   Join-Path $projectRoot "dist\tma-windows-$version\tma.exe"
 }
