@@ -64,8 +64,9 @@ pwsh -File .\local-build-release.ps1
 - `tma.exe`
 - `content_shell.pak`, `icudtl.dat`, `snapshot_blob.bin`, `v8_context_snapshot.bin`
 - DLL ของ ANGLE/Vulkan ที่มีใน build (`libEGL.dll`, `libGLESv2.dll`, `d3dcompiler_47.dll`, `vulkan-1.dll`)
-- `locales/` เมื่อมี
 - `LICENSE`
+
+ไม่แพ็ก `locales/` และไม่สร้างโฟลเดอร์ `locales/` ตอนรัน (แพตช์ `ui/base/ui_base_paths.cc` ให้ `create_dir = false` แบบเดียวกับ TMA-Linux)
 
 ## การตั้งค่า
 

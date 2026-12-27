@@ -21,12 +21,6 @@ foreach ($name in @('content_shell.pak', 'icudtl.dat', 'snapshot_blob.bin', 'v8_
   $source = Join-Path $tmaOut $name
   if (Test-Path $source) { Copy-Item -Force $source (Join-Path $stage $name) }
 }
-foreach ($dir in @('locales')) {
-  $source = Join-Path $tmaOut $dir
-  if ((Test-Path $source) -and (Get-ChildItem -LiteralPath $source -File -ErrorAction SilentlyContinue)) {
-    Copy-Item -Recurse -Force $source (Join-Path $stage $dir)
-  }
-}
 Copy-Item -Force (Join-Path $projectRoot 'LICENSE') (Join-Path $stage 'LICENSE')
 New-Item -ItemType Directory -Force -Path $distRoot | Out-Null
 $zip = Join-Path $distRoot "tma-windows-$version.zip"
