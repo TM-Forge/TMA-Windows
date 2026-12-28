@@ -91,19 +91,24 @@ int TmaFrameView::NonClientHitTest(const gfx::Point& point) {
   // Window controls. Checked first so that the buttons keep their full size,
   // matching views::DefaultFrameView; they also sit on top of the invisible
   // resize grip, which would otherwise swallow the outer DIP of each button.
+  // Report HTCLIENT over the caption buttons so Windows delivers the click to
+  // the child views on the first press. HTMINBUTTON/HTMAXBUTTON/HTCLOSE make
+  // the OS perform its own activation/click handling first, which swallowed
+  // the first click on an inactive TMA window and made every caption button
+  // appear to need two clicks.
   if (close_button_->GetVisible() && close_button_->bounds().Contains(point)) {
-    return HTCLOSE;
+    return HTCLIENT;
   }
   if (restore_button_->GetVisible() && restore_button_->bounds().Contains(point)) {
-    return HTMAXBUTTON;
+    return HTCLIENT;
   }
   if (maximize_button_->GetVisible() &&
       maximize_button_->bounds().Contains(point)) {
-    return HTMAXBUTTON;
+    return HTCLIENT;
   }
   if (minimize_button_->GetVisible() &&
       minimize_button_->bounds().Contains(point)) {
-    return HTMINBUTTON;
+    return HTCLIENT;
   }
 
   // Resize edges and corners. This has to be answered before the client view:

@@ -345,6 +345,20 @@ int RunTma(int argc, const char** argv, HINSTANCE instance) {
 }  // namespace
 
 int APIENTRY wWinMain(HINSTANCE instance, HINSTANCE, wchar_t*, int) {
+  // Declare per-monitor DPI awareness before creating any window. Without it
+  // Windows bitmap-stretches the whole window on scaled displays, which makes
+  // the UI text and custom title-bar glyphs look blurry.
+  if (HMODULE user32 = ::GetModuleHandleW(L"user32.dll")) {
+    using SetDpiAwarenessFn = BOOL(WINAPI*)(DPI_AWARENESS_CONTEXT);
+    auto set_awareness = reinterpret_cast<SetDpiAwarenessFn>(
+        ::GetProcAddress(user32, "SetProcessDpiAwarenessContext"));
+    if (set_awareness) {
+      set_awareness(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+    } else {
+      ::SetProcessDPIAware();
+    }
+  }
+
   // Initialize the command line before sandbox setup. ContentMain needs it,
   // and sandbox initialization uses it to classify child process types.
   base::CommandLine::Init(0, nullptr);

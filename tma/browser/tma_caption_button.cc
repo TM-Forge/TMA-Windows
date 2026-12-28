@@ -223,8 +223,15 @@ bool TmaCaptionButton::OnMousePressed(const ui::MouseEvent& event) {
   if (!event.IsOnlyLeftMouseButton()) {
     return false;
   }
+  views::Widget* widget = GetWidget();
+  // Activate first: on Windows the activation transition can drop an old
+  // capture and deliver OnMouseCaptureLost before the mouse-up arrives, which
+  // previously cancelled the first click on every caption button.
+  if (widget && !widget->IsActive()) {
+    widget->Activate();
+  }
   pressed_ = true;
-  if (views::Widget* widget = GetWidget()) {
+  if (widget) {
     widget->SetCapture(this);
   }
   SchedulePaint();
