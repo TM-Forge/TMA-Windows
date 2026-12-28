@@ -42,6 +42,10 @@ void MergeFeatureSwitch(const char* switch_name,
 // switches are not applied.
 void ConfigureTmaGraphics(base::CommandLine* command_line) {
   command_line->AppendSwitch("enable-unsafe-swiftshader");
+  // Use ANGLE's bundled SwiftShader backend so WebGL previews still render
+  // on Windows machines where D3D11 context creation fails (for example VMs
+  // or remote desktop sessions using the Microsoft Basic Render Driver).
+  command_line->AppendSwitchASCII("use-angle", "swiftshader");
   MergeFeatureSwitch(switches::kDisableBlinkFeatures, "FedCm", command_line);
 }
 
