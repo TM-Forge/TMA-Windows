@@ -68,6 +68,7 @@ class TmaFrameView : public views::FrameView {
   int ResizeComponentAt(const gfx::Point& point) const;
 
   void LayoutCaptionButtons();
+  void ClearCaptionButtonHover();
 
   SkColor FrameColor() const;
   SkColor CaptionForegroundColor() const;

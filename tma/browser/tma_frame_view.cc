@@ -220,11 +220,27 @@ void TmaFrameView::OnMouseMoved(const ui::MouseEvent& event) {
   last_mouse_point_ = event.location();
   has_last_mouse_point_ = true;
   UpdateCursorForLocation(last_mouse_point_);
+  minimize_button_->SetHovered(minimize_button_->GetVisible() &&
+                               minimize_button_->bounds().Contains(last_mouse_point_));
+  maximize_button_->SetHovered(maximize_button_->GetVisible() &&
+                               maximize_button_->bounds().Contains(last_mouse_point_));
+  restore_button_->SetHovered(restore_button_->GetVisible() &&
+                              restore_button_->bounds().Contains(last_mouse_point_));
+  close_button_->SetHovered(close_button_->GetVisible() &&
+                            close_button_->bounds().Contains(last_mouse_point_));
 }
 
 void TmaFrameView::OnMouseExited(const ui::MouseEvent& event) {
   has_last_mouse_point_ = false;
   widget_->SetCursor(ui::Cursor());
+  ClearCaptionButtonHover();
+}
+
+void TmaFrameView::ClearCaptionButtonHover() {
+  minimize_button_->SetHovered(false);
+  maximize_button_->SetHovered(false);
+  restore_button_->SetHovered(false);
+  close_button_->SetHovered(false);
 }
 
 void TmaFrameView::OnBoundsChanged(const gfx::Rect& previous_bounds) {

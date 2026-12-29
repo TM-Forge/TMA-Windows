@@ -46,6 +46,10 @@ class TmaCaptionButton : public views::View {
   // a paint: TmaFrameView calls this from OnPaint() before children are drawn.
   void SetCaptionColors(SkColor frame_color, SkColor glyph_color);
 
+  // Explicitly updates/clears the hover highlight (used when the pointer
+  // leaves the whole frame, so no stale hover remains over the button).
+  void SetHovered(bool hovered);
+
   // views::View:
   void OnPaint(gfx::Canvas* canvas) override;
   void OnMouseEntered(const ui::MouseEvent& event) override;

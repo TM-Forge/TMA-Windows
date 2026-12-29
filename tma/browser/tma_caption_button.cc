@@ -190,20 +190,20 @@ void TmaCaptionButton::DrawGlyph(gfx::Canvas* canvas) const {
   }
 }
 
-void TmaCaptionButton::OnMouseEntered(const ui::MouseEvent& event) {
-  if (hovered_) {
+void TmaCaptionButton::SetHovered(bool hovered) {
+  if (hovered_ == hovered) {
     return;
   }
-  hovered_ = true;
+  hovered_ = hovered;
   SchedulePaint();
 }
 
+void TmaCaptionButton::OnMouseEntered(const ui::MouseEvent& event) {
+  SetHovered(true);
+}
+
 void TmaCaptionButton::OnMouseExited(const ui::MouseEvent& event) {
-  if (!hovered_) {
-    return;
-  }
-  hovered_ = false;
-  SchedulePaint();
+  SetHovered(false);
 }
 
 void TmaCaptionButton::OnMouseMoved(const ui::MouseEvent& event) {
@@ -211,12 +211,7 @@ void TmaCaptionButton::OnMouseMoved(const ui::MouseEvent& event) {
   // that maximized/restored the window, views may not deliver a matching
   // exit/enter pair, leaving the caption button highlighted while the
   // pointer is no longer on it.
-  const bool inside = GetLocalBounds().Contains(event.location());
-  if (hovered_ == inside) {
-    return;
-  }
-  hovered_ = inside;
-  SchedulePaint();
+  SetHovered(GetLocalBounds().Contains(event.location()));
 }
 
 bool TmaCaptionButton::OnMousePressed(const ui::MouseEvent& event) {
