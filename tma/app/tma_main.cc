@@ -232,6 +232,7 @@ int RunTma(int argc, const char** argv, HINSTANCE instance) {
   bool activate_requested = false;
   std::string url;
   std::string app_id;
+  std::string icon_path;
   int width = 0;
   int height = 0;
 
@@ -244,7 +245,8 @@ int RunTma(int argc, const char** argv, HINSTANCE instance) {
         i++;
         continue;
       }
-      if (arg == "--open-url" || arg == "--app-id" || arg == "--size") {
+      if (arg == "--open-url" || arg == "--app-id" || arg == "--size" ||
+          arg == "--icon") {
         if (i + 1 >= tail.size()) {
           RefuseArguments(tail);
           return 2;
@@ -262,6 +264,12 @@ int RunTma(int argc, const char** argv, HINSTANCE instance) {
             return 2;
           }
           app_id.assign(value);
+        } else if (arg == "--icon") {
+          if (value.empty()) {
+            PrintValueError("invalid icon path", value);
+            return 2;
+          }
+          icon_path.assign(value);
         } else {
           if (!ParseSize(value, &width, &height)) {
             PrintValueError("invalid size (expected WxH)", value);
@@ -300,6 +308,16 @@ int RunTma(int argc, const char** argv, HINSTANCE instance) {
         i++;
         continue;
       }
+      if (arg.starts_with("--icon=")) {
+        const std::string_view value = arg.substr(7);
+        if (value.empty()) {
+          PrintValueError("invalid icon path", value);
+          return 2;
+        }
+        icon_path.assign(value);
+        i++;
+        continue;
+      }
       RefuseArguments(tail);
       return 2;
     }
@@ -326,6 +344,7 @@ int RunTma(int argc, const char** argv, HINSTANCE instance) {
     }
     if (missing) return 2;
     tma::SetRuntimeWindowSize(width, height);
+    tma::SetRuntimeIconPath(icon_path);
     tma::SetRequestedUrl(url);
   }
 

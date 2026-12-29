@@ -53,6 +53,11 @@ std::string* RuntimeAppIdStorage() {
   return value;
 }
 
+std::string* RuntimeIconPathStorage() {
+  static std::string* value = new std::string();
+  return value;
+}
+
 int g_runtime_width = 0;
 int g_runtime_height = 0;
 
@@ -77,6 +82,14 @@ const std::string& RuntimeAppId() {
 void SetRuntimeWindowSize(int width, int height) {
   g_runtime_width = width;
   g_runtime_height = height;
+}
+
+void SetRuntimeIconPath(std::string path) {
+  *RuntimeIconPathStorage() = std::move(path);
+}
+
+const std::string& RuntimeIconPath() {
+  return *RuntimeIconPathStorage();
 }
 
 int RuntimeWindowWidth() {

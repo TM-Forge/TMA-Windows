@@ -3,7 +3,15 @@
 
 #include "tma/browser/tma_platform_delegate.h"
 
+#if defined(TMA_PLATFORM_WINDOWS)
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#endif
+
 #include <memory>
+#include <string>
 #include <utility>
 
 #include "base/check.h"
@@ -14,6 +22,7 @@
 #include "content/shell/browser/shell.h"
 #include "content/shell/browser/shell_file_select_helper.h"
 #include "third_party/skia/include/core/SkColor.h"
+#include "tma/app/tma_single_instance.h"
 #include "tma/browser/tma_view.h"
 #include "tma/browser/tma_widget_delegate.h"
 #include "ui/aura/window.h"
@@ -42,6 +51,49 @@ namespace {
 TmaView* TmaViewForWidget(views::Widget* widget) {
   return static_cast<TmaView*>(widget->widget_delegate()->GetContentsView());
 }
+
+#if defined(TMA_PLATFORM_WINDOWS)
+// Applies the host-supplied .ico to the native top-level window so Windows
+// uses it for the taskbar button, Alt+Tab and the window switcher. Without
+// this the shared tma.exe binary only has Chromium's default exe icon.
+void ApplyRuntimeWindowIcon(views::Widget* widget) {
+  if (!widget) return;
+  const std::string& path = RuntimeIconPath();
+  if (path.empty()) return;
+  aura::Window* window = widget->GetNativeWindow();
+  if (!window || !window->GetHost()) return;
+  HWND hwnd =
+      reinterpret_cast<HWND>(window->GetHost()->GetAcceleratedWidget());
+  if (!hwnd) return;
+  const int need = MultiByteToWideChar(CP_UTF8, 0, path.data(),
+                                       static_cast<int>(path.size()), nullptr, 0);
+  if (need <= 0) return;
+  std::wstring wide(static_cast<size_t>(need), L'\0');
+  MultiByteToWideChar(CP_UTF8, 0, path.data(), static_cast<int>(path.size()),
+                      wide.data(), need);
+  static HICON big_icon = nullptr;
+  static HICON small_icon = nullptr;
+  HICON big = reinterpret_cast<HICON>(LoadImageW(
+      nullptr, wide.c_str(), IMAGE_ICON, GetSystemMetrics(SM_CXICON),
+      GetSystemMetrics(SM_CYICON), LR_LOADFROMFILE));
+  HICON small = reinterpret_cast<HICON>(LoadImageW(
+      nullptr, wide.c_str(), IMAGE_ICON, GetSystemMetrics(SM_CXSMICON),
+      GetSystemMetrics(SM_CYSMICON), LR_LOADFROMFILE));
+  if (big) {
+    if (big_icon) DestroyIcon(big_icon);
+    big_icon = big;
+    SendMessageW(hwnd, WM_SETICON, ICON_BIG, reinterpret_cast<LPARAM>(big));
+    SetClassLongPtrW(hwnd, GCLP_HICON, reinterpret_cast<LONG_PTR>(big));
+  }
+  if (small) {
+    if (small_icon) DestroyIcon(small_icon);
+    small_icon = small;
+    SendMessageW(hwnd, WM_SETICON, ICON_SMALL, reinterpret_cast<LPARAM>(small));
+    SetClassLongPtrW(hwnd, GCLP_HICONSM,
+                     reinterpret_cast<LONG_PTR>(small));
+  }
+}
+#endif
 
 }  // namespace
 
@@ -100,6 +152,9 @@ void TmaPlatformDelegate::SetContents(content::Shell* shell) {
       shell->web_contents(), background);
   widget->GetNativeWindow()->GetHost()->Show();
   widget->Show();
+#if defined(TMA_PLATFORM_WINDOWS)
+  ApplyRuntimeWindowIcon(widget);
+#endif
   shell_data.fullscreen_observer =
       std::make_unique<TmaFullscreenObserver>(shell->web_contents(), widget);
 }

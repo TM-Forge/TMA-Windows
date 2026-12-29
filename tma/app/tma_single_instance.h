@@ -30,6 +30,9 @@ const std::string& RuntimeAppId();
 void SetRuntimeWindowSize(int width, int height);
 int RuntimeWindowWidth();
 int RuntimeWindowHeight();
+// Optional window/taskbar icon supplied by the host app (e.g. TMG's .ico).
+void SetRuntimeIconPath(std::string path);
+const std::string& RuntimeIconPath();
 
 // Named-pipe activation server for a running Windows TMA instance.
 class SingleInstanceServer {
